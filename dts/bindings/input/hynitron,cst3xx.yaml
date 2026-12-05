@@ -1,0 +1,31 @@
+description: |
+  Hynitron CST328 / CST3530 capacitive touch controller.
+
+  The driver resets the controller and then probes CST328 at I2C address
+  0x1A and CST3530 at 0x58, using whichever answers. The reg value of the
+  node is not used for addressing; set it to 0x1a.
+
+  Only the first touch point is reported (INPUT_ABS_X, INPUT_ABS_Y,
+  INPUT_BTN_TOUCH). Use the touchscreen-common properties (screen-width,
+  screen-height, swapped-x-y, inverted-x, inverted-y) to match the display
+  rotation; the controller reports native portrait coordinates.
+
+compatible: "hynitron,cst3xx"
+
+include: [i2c-device.yaml, touchscreen-common.yaml]
+
+properties:
+  reset-gpios:
+    type: phandle-array
+    description: Reset pin (usually GPIO_ACTIVE_LOW).
+
+  irq-gpios:
+    type: phandle-array
+    description: |
+      Interrupt pin (usually GPIO_ACTIVE_LOW). Without it the driver polls
+      the controller every poll-period-ms.
+
+  poll-period-ms:
+    type: int
+    default: 15
+    description: Polling period while touched, or always when irq-gpios is absent.

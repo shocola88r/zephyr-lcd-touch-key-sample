@@ -40,6 +40,36 @@ While the simulator is running:
 
 `./build/test_ui <dir>` runs the UI test and also writes BMP screenshots taken mid-flick to `<dir>`.
 
+## Zephyr on the real board
+
+The same `flick_core` and `flick_ui` code runs on Zephyr RTOS v4.5.0 (LVGL 9.6.0, the same version as the simulator).
+
+```sh
+mise run setup:brew      # also installs dtc
+mise run zephyr:setup    # ~/zephyrproject (ESP32 + LVGL modules only) and the ESP32-S3 toolchain
+mise run zephyr:build    # build into build-zephyr/
+mise run zephyr:flash    # flash over USB
+mise run zephyr:monitor  # serial log
+```
+
+`zephyr:setup` keeps the workspace small: it fetches only `hal_espressif` and `lvgl` (shallow clones) and only the `xtensa-espressif_esp32s3` toolchain. The workspace takes about 2.0 GB and the toolchain about 0.9 GB.
+
+### Board support in this repository
+
+Zephyr has no upstream board for ESP32-S3-Touch-LCD-2.8, so this repository is also a Zephyr module (`zephyr/module.yml`) that provides:
+
+- `boards/waveshare/esp32s3_touch_lcd_2_8/`: the board definition, used as `esp32s3_touch_lcd_2_8/esp32s3/procpu`. It sets 16 MB flash and 8 MB PSRAM, and puts the console on the native USB serial.
+- `drivers/input/input_cst3xx.c`: a touch driver for both board versions. V1 boards use the CST328 (I2C 0x1A), and V2 boards, shipped since June 2026, use the CST3530 (0x58). The driver resets the controller and uses whichever chip answers.
+
+| Function | Pins |
+|---|---|
+| LCD ST7789 (SPI3) | MOSI 45, SCLK 40, CS 42, DC 41, RST 39, backlight 5 |
+| Touch (I2C1, 400 kHz) | SDA 1, SCL 3, INT 4, RST 2 |
+
+The pins come from the Waveshare ESP-IDF demo. The panel is 240×320 portrait. It is rotated to landscape with the ST7789 MADCTL value (`mdac = <0x28>`), and touch coordinates are rotated to match with `swapped-x-y`.
+
+**Status:** the firmware builds. It has not yet been tested on the board, so the display rotation, color order, and touch mapping still need to be checked.
+
 ## Layouts and input modes
 
 Layout and input mode are switched independently.
@@ -111,11 +141,14 @@ lib/flick_core/    (1) Core, plain C99: key tables, flick direction detection,
                        No dependency on LVGL or any OS.
 lib/flick_ui/      (2) UI, depends only on LVGL: layouts A/B, input modes, flick guide.
 ports/sdl_sim/     (3) Port layer for the SDL simulator.
+ports/zephyr/      (3) Port layer for Zephyr (ESP32-S3-Touch-LCD-2.8).
+boards/, drivers/, dts/, zephyr/
+                   Zephyr module: board definition and the CST3xx touch driver.
 fonts/             Kana subset fonts generated with lv_font_conv (14/20/28 px).
 tests/             Core unit tests, headless UI tests, and the headless harness
                    (in-memory display + fake pointer) they share.
 tools/demo/        Records the README demo GIF using the same harness.
-include/lv_conf.h  LVGL configuration. LVGL v9.2.2 is fetched by CMake FetchContent.
+include/lv_conf.h  LVGL configuration. LVGL v9.6.0 is fetched by CMake FetchContent.
 ```
 
 Porting to a new platform only means writing layer (3): display flush, touch input, and tick.
@@ -129,11 +162,12 @@ The generated fonts are derived from Noto Sans JP and are distributed under the 
 ## Roadmap
 
 1. **SDL simulator** (done): kana flick, numeric keypad, QWERTY, switchable A/B layouts, automated tests.
-2. **Zephyr RTOS on the real board** (next):
-   - Set up the Zephyr environment (`west`, Zephyr SDK, `west blobs fetch hal_espressif`).
-   - Write a devicetree overlay or a custom board definition for ESP32-S3-Touch-LCD-2.8. Zephyr has no official board for it; the 1.28" round variant `esp32s3_touch_lcd_1_28` is a useful reference.
-   - Bring up the ST7789 display (`sitronix,st7789v` over MIPI DBI/SPI) in landscape with LVGL.
-   - Write a CST328 touch driver for Zephyr's input subsystem. No upstream driver was found; the ESP-IDF and ESPHome implementations can serve as references. Map the touch coordinates to the rotated display (swap-xy / invert).
-   - Add `ports/zephyr/` and reuse `flick_core` and `flick_ui` unchanged.
-   - Tune the flick threshold with real fingers.
+2. **Zephyr RTOS on the real board** (in progress):
+   - [x] Zephyr workspace and toolchain via `mise run zephyr:setup`.
+   - [x] Board definition for ESP32-S3-Touch-LCD-2.8.
+   - [x] ST7789 display (`sitronix,st7789v` over MIPI DBI/SPI) in landscape with LVGL.
+   - [x] CST328 / CST3530 touch driver with auto-detection.
+   - [x] `ports/zephyr/` reusing `flick_core` and `flick_ui` unchanged.
+   - [ ] Check the display rotation, colors, and touch mapping on the board.
+   - [ ] Tune the flick threshold with real fingers.
 3. **Possible later work:** Zephyr `native_sim` (Linux or Docker only, not native macOS), other MCUs, kana-to-kanji conversion.

@@ -1,0 +1,277 @@
+/*
+ * Hynitron CST328 / CST3530 capacitive touch controller (Zephyr input driver)
+ *
+ * Waveshare ESP32-S3-Touch-LCD-2.8 は V1 が CST328 (I2C 0x1A)、V2 が CST3530 (0x58)。
+ * 起動時にリセット後、両方のアドレスを順に試して応答したチップを使う。
+ * 報告するのは 1 点目のみ。回転・反転は touchscreen-common の DT プロパティで指定する。
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+#define DT_DRV_COMPAT hynitron_cst3xx
+
+#include <zephyr/device.h>
+#include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/i2c.h>
+#include <zephyr/input/input.h>
+#include <zephyr/input/input_touch.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+
+LOG_MODULE_REGISTER(cst3xx, CONFIG_INPUT_LOG_LEVEL);
+
+#define CST328_ADDR             0x1A
+#define CST328_REG_POINTS       0xD000 /* 1 点目: [0]状態 [1]X上位 [2]Y上位 [3]X/Y下位4bit [4]強さ */
+#define CST328_REG_POINT_NUM    0xD005 /* 下位 4bit が点数。読んだ後 0 を書いてクリア */
+#define CST328_REG_NORMAL_MODE  0xD109
+#define CST328_MAX_POINTS       5
+
+#define CST3530_ADDR            0x58
+#define CST3530_REG_DATA        0xD0070000 /* 9 バイト: [3]点数 [4]X下位 [5]Y下位 [7]X/Y上位4bit [8]有効フラグ */
+#define CST3530_REG_END_READ    0xD00002AB /* 読み出し終了の通知 */
+#define CST3530_MAX_POINTS      5
+
+enum cst3xx_chip {
+    CHIP_NONE,
+    CHIP_CST328,
+    CHIP_CST3530,
+};
+
+struct cst3xx_config {
+    struct input_touchscreen_common_config common; /* 先頭に置く必要がある */
+    struct i2c_dt_spec bus;
+    struct gpio_dt_spec reset_gpio;
+    struct gpio_dt_spec int_gpio;
+    uint32_t poll_period_ms;
+};
+
+struct cst3xx_data {
+    const struct device *dev;
+    struct k_work_delayable work;
+    struct gpio_callback int_cb;
+    enum cst3xx_chip chip;
+    uint16_t addr;
+    bool pressed;
+};
+
+/* ---------- I2C（レジスタアドレスは big endian） ---------- */
+
+static int read_reg(const struct device *dev, uint32_t reg, size_t reg_len, uint8_t *buf, size_t len)
+{
+    const struct cst3xx_config *cfg = dev->config;
+    struct cst3xx_data *data = dev->data;
+    uint8_t r[4];
+
+    for (size_t i = 0; i < reg_len; i++) {
+        r[i] = (uint8_t)(reg >> (8 * (reg_len - 1 - i)));
+    }
+    return i2c_write_read(cfg->bus.bus, data->addr, r, reg_len, buf, len);
+}
+
+static int write_reg(const struct device *dev, uint32_t reg, size_t reg_len, const uint8_t *val, size_t len)
+{
+    const struct cst3xx_config *cfg = dev->config;
+    struct cst3xx_data *data = dev->data;
+    uint8_t b[8];
+
+    if (reg_len + len > sizeof(b)) {
+        return -EINVAL;
+    }
+    for (size_t i = 0; i < reg_len; i++) {
+        b[i] = (uint8_t)(reg >> (8 * (reg_len - 1 - i)));
+    }
+    for (size_t i = 0; i < len; i++) {
+        b[reg_len + i] = val[i];
+    }
+    return i2c_write(cfg->bus.bus, b, reg_len + len, data->addr);
+}
+
+/* ---------- 座標の読み出し ---------- */
+
+static int cst328_read(const struct device *dev, bool *touched, uint16_t *x, uint16_t *y)
+{
+    static const uint8_t zero = 0;
+    uint8_t num;
+    uint8_t p[5];
+    int ret;
+
+    ret = read_reg(dev, CST328_REG_POINT_NUM, 2, &num, 1);
+    if (ret < 0) {
+        return ret;
+    }
+    uint8_t cnt = num & 0x0F;
+    if (cnt == 0 || cnt > CST328_MAX_POINTS) {
+        *touched = false;
+        return write_reg(dev, CST328_REG_POINT_NUM, 2, &zero, 1);
+    }
+    ret = read_reg(dev, CST328_REG_POINTS, 2, p, sizeof(p));
+    if (ret < 0) {
+        return ret;
+    }
+    *touched = true;
+    *x = (uint16_t)((p[1] << 4) | (p[3] >> 4));
+    *y = (uint16_t)((p[2] << 4) | (p[3] & 0x0F));
+    return write_reg(dev, CST328_REG_POINT_NUM, 2, &zero, 1);
+}
+
+static int cst3530_read(const struct device *dev, bool *touched, uint16_t *x, uint16_t *y)
+{
+    uint8_t b[9];
+    int ret;
+
+    ret = read_reg(dev, CST3530_REG_DATA, 4, b, sizeof(b));
+    if (ret < 0) {
+        return ret;
+    }
+    uint8_t cnt = b[3] & 0x0F;
+    *touched = cnt > 0 && cnt <= CST3530_MAX_POINTS && (b[8] & 0xF0) != 0;
+    if (*touched) {
+        *x = (uint16_t)(((b[7] & 0x0F) << 8) | b[4]);
+        *y = (uint16_t)(((b[7] & 0xF0) << 4) | b[5]);
+    }
+    return write_reg(dev, CST3530_REG_END_READ, 4, NULL, 0);
+}
+
+static void cst3xx_work_handler(struct k_work *work)
+{
+    struct k_work_delayable *dwork = k_work_delayable_from_work(work);
+    struct cst3xx_data *data = CONTAINER_OF(dwork, struct cst3xx_data, work);
+    const struct device *dev = data->dev;
+    const struct cst3xx_config *cfg = dev->config;
+    bool touched = false;
+    uint16_t x = 0, y = 0;
+    int ret;
+
+    if (data->chip == CHIP_CST328) {
+        ret = cst328_read(dev, &touched, &x, &y);
+    } else {
+        ret = cst3530_read(dev, &touched, &x, &y);
+    }
+    if (ret < 0) {
+        LOG_WRN("read failed (%d)", ret);
+    } else if (touched) {
+        LOG_DBG("touch x=%u y=%u", x, y);
+        input_touchscreen_report_pos(dev, x, y, K_FOREVER);
+        input_report_key(dev, INPUT_BTN_TOUCH, 1, true, K_FOREVER);
+        data->pressed = true;
+    } else if (data->pressed) {
+        input_report_key(dev, INPUT_BTN_TOUCH, 0, true, K_FOREVER);
+        data->pressed = false;
+    }
+
+    /*
+     * 割り込みなしなら常にポーリング。割り込みありでも、離した通知を
+     * 取りこぼさないよう押下中はポーリングを続ける。
+     */
+    if (cfg->int_gpio.port == NULL || data->pressed) {
+        k_work_reschedule(&data->work, K_MSEC(cfg->poll_period_ms));
+    }
+}
+
+static void cst3xx_isr(const struct device *port, struct gpio_callback *cb, uint32_t pins)
+{
+    ARG_UNUSED(port);
+    ARG_UNUSED(pins);
+    struct cst3xx_data *data = CONTAINER_OF(cb, struct cst3xx_data, int_cb);
+
+    k_work_reschedule(&data->work, K_NO_WAIT);
+}
+
+/* ---------- 初期化 ---------- */
+
+static int cst3xx_detect(const struct device *dev)
+{
+    struct cst3xx_data *data = dev->data;
+    uint8_t buf[9];
+
+    data->addr = CST328_ADDR;
+    if (read_reg(dev, CST328_REG_POINT_NUM, 2, buf, 1) == 0) {
+        data->chip = CHIP_CST328;
+        (void)write_reg(dev, CST328_REG_NORMAL_MODE, 2, NULL, 0);
+        LOG_INF("CST328 found at 0x%02x", data->addr);
+        return 0;
+    }
+
+    data->addr = CST3530_ADDR;
+    if (read_reg(dev, CST3530_REG_DATA, 4, buf, sizeof(buf)) == 0) {
+        data->chip = CHIP_CST3530;
+        (void)write_reg(dev, CST3530_REG_END_READ, 4, NULL, 0);
+        LOG_INF("CST3530 found at 0x%02x", data->addr);
+        return 0;
+    }
+
+    data->chip = CHIP_NONE;
+    LOG_ERR("no CST328 (0x%02x) or CST3530 (0x%02x) responded", CST328_ADDR, CST3530_ADDR);
+    return -ENODEV;
+}
+
+static int cst3xx_init(const struct device *dev)
+{
+    const struct cst3xx_config *cfg = dev->config;
+    struct cst3xx_data *data = dev->data;
+    int ret;
+
+    data->dev = dev;
+    k_work_init_delayable(&data->work, cst3xx_work_handler);
+
+    if (!i2c_is_ready_dt(&cfg->bus)) {
+        LOG_ERR("I2C bus not ready");
+        return -ENODEV;
+    }
+
+    if (cfg->reset_gpio.port != NULL) {
+        if (!gpio_is_ready_dt(&cfg->reset_gpio)) {
+            return -ENODEV;
+        }
+        /* リセット（論理 1 = アサート）→ 解除後、両チップの起動待ち */
+        ret = gpio_pin_configure_dt(&cfg->reset_gpio, GPIO_OUTPUT_ACTIVE);
+        if (ret < 0) {
+            return ret;
+        }
+        k_msleep(20);
+        gpio_pin_set_dt(&cfg->reset_gpio, 0);
+        k_msleep(300);
+    }
+
+    ret = cst3xx_detect(dev);
+    if (ret < 0) {
+        return ret;
+    }
+
+    if (cfg->int_gpio.port != NULL) {
+        if (!gpio_is_ready_dt(&cfg->int_gpio)) {
+            return -ENODEV;
+        }
+        ret = gpio_pin_configure_dt(&cfg->int_gpio, GPIO_INPUT);
+        if (ret < 0) {
+            return ret;
+        }
+        gpio_init_callback(&data->int_cb, cst3xx_isr, BIT(cfg->int_gpio.pin));
+        ret = gpio_add_callback_dt(&cfg->int_gpio, &data->int_cb);
+        if (ret < 0) {
+            return ret;
+        }
+        ret = gpio_pin_interrupt_configure_dt(&cfg->int_gpio, GPIO_INT_EDGE_TO_ACTIVE);
+        if (ret < 0) {
+            return ret;
+        }
+    } else {
+        k_work_reschedule(&data->work, K_MSEC(cfg->poll_period_ms));
+    }
+    return 0;
+}
+
+#define CST3XX_DEFINE(inst)                                                                        \
+    static const struct cst3xx_config cst3xx_config_##inst = {                                     \
+        .common = INPUT_TOUCH_DT_INST_COMMON_CONFIG_INIT(inst),                                    \
+        .bus = I2C_DT_SPEC_INST_GET(inst),                                                         \
+        .reset_gpio = GPIO_DT_SPEC_INST_GET_OR(inst, reset_gpios, {0}),                            \
+        .int_gpio = GPIO_DT_SPEC_INST_GET_OR(inst, irq_gpios, {0}),                                \
+        .poll_period_ms = DT_INST_PROP(inst, poll_period_ms),                                      \
+    };                                                                                             \
+    static struct cst3xx_data cst3xx_data_##inst;                                                  \
+    DEVICE_DT_INST_DEFINE(inst, cst3xx_init, NULL, &cst3xx_data_##inst, &cst3xx_config_##inst,     \
+                          POST_KERNEL, CONFIG_INPUT_INIT_PRIORITY, NULL);
+
+INPUT_TOUCH_STRUCT_CHECK(struct cst3xx_config);
+
+DT_INST_FOREACH_STATUS_OKAY(CST3XX_DEFINE)

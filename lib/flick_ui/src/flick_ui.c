@@ -161,8 +161,9 @@ static void guide_create(void)
 {
     s.guide = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(s.guide);
-    lv_obj_add_flag(s.guide, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(s.guide, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_hidden(s.guide, true);
+    lv_obj_set_clickable(s.guide, false);
+    lv_obj_set_scrollable(s.guide, false);
 
     for (int d = 0; d < FLICK_DIR_COUNT; d++) {
         lv_obj_t *c = lv_label_create(s.guide);
@@ -211,7 +212,7 @@ static void guide_show(lv_obj_t *key, const flick_key_t *fk)
     for (int d = 0; d < FLICK_DIR_COUNT; d++) {
         lv_obj_t *c = s.guide_cell[d];
         if (fk->out[d] == NULL) {
-            lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(c, true);
             continue;
         }
         char buf[5];
@@ -220,15 +221,15 @@ static void guide_show(lv_obj_t *key, const flick_key_t *fk)
         lv_obj_set_pos(c, guide_col[d] * cell + 1, guide_row[d] * cell + 1);
         lv_obj_set_size(c, cell - 2, cell - 2);
         lv_obj_set_style_pad_top(c, (cell - 2 - lv_font_get_line_height(s.font_big)) / 2, 0);
-        lv_obj_remove_flag(c, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(c, false);
     }
     guide_highlight(FLICK_C);
-    lv_obj_remove_flag(s.guide, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(s.guide, false);
 }
 
 static void guide_hide(void)
 {
-    lv_obj_add_flag(s.guide, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(s.guide, true);
 }
 
 /* ---------- キーボード ---------- */
@@ -422,9 +423,9 @@ static void build_keyboard(void)
             lv_obj_set_style_bg_color(btn, key_color(k), 0);
             lv_obj_set_style_bg_color(btn, lv_color_hex(0x9EC5FE), LV_STATE_PRESSED);
             /* フリックでキー外に出ても押下を維持する（これがないと PRESS_LOST になる） */
-            lv_obj_add_flag(btn, LV_OBJ_FLAG_PRESS_LOCK);
+            lv_obj_set_press_lock(btn, true);
             /* キーを押してもテキストエリアのフォーカス（カーソル）を奪わない */
-            lv_obj_remove_flag(btn, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+            lv_obj_set_click_focusable(btn, false);
             lv_obj_add_event_cb(btn, key_event_cb, LV_EVENT_ALL, (void *)k);
 
             lv_obj_t *lbl = lv_label_create(btn);
@@ -436,9 +437,9 @@ static void build_keyboard(void)
 
             /* キー幅に収まらないラベルは小さいフォントにする */
             if (s.font_small) {
-                lv_point_t sz;
-                lv_text_get_size(&sz, lv_label_get_text(lbl), s.font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-                if (sz.x > x1 - x0 - KEY_GAP - 4) {
+                /* ラベルは内容に合わせた幅になるので、レイアウト確定後の幅で判定する */
+                lv_obj_update_layout(lbl);
+                if (lv_obj_get_width(lbl) > x1 - x0 - KEY_GAP - 4) {
                     lv_obj_set_style_text_font(lbl, s.font_small, 0);
                 }
             }
@@ -489,7 +490,7 @@ void flick_ui_create(lv_obj_t *parent, const flick_ui_config_t *cfg)
     s.katakana = false;
     s.shift = SHIFT_OFF;
 
-    lv_obj_remove_flag(parent, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(parent, false);
     lv_obj_set_style_bg_color(parent, lv_color_hex(0x2B2F36), 0);
 
     s.ta = lv_textarea_create(parent);
@@ -498,7 +499,7 @@ void flick_ui_create(lv_obj_t *parent, const flick_ui_config_t *cfg)
     lv_obj_add_state(s.ta, LV_STATE_FOCUSED); /* カーソルを常に表示 */
 
     s.kb = lv_obj_create(parent);
-    lv_obj_remove_flag(s.kb, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(s.kb, false);
     lv_obj_set_style_pad_all(s.kb, 2, 0);
     lv_obj_set_style_radius(s.kb, 0, 0);
     lv_obj_set_style_border_width(s.kb, 0, 0);

@@ -1,0 +1,160 @@
+/*
+ * Waveshare ESP32-S3-Touch-LCD-2.8 (V1: CST328 / V2: CST3530)
+ * Pin assignments are taken from the Waveshare ESP-IDF demo.
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+#include <espressif/esp32s3/esp32s3.dtsi>
+#include "esp32s3_touch_lcd_2_8-pinctrl.dtsi"
+#include <zephyr/dt-bindings/display/panel.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+#include <zephyr/dt-bindings/mipi_dbi/mipi_dbi.h>
+#include <espressif/partitions_0x0_amp_16M.dtsi>
+
+/ {
+	model = "Waveshare ESP32-S3-Touch-LCD-2.8 PROCPU";
+	compatible = "waveshare,esp32-s3-touch-lcd-2.8";
+
+	aliases {
+		i2c-1 = &i2c1;
+		sw0 = &button0;
+		uart-0 = &uart0;
+		watchdog0 = &wdt0;
+	};
+
+	chosen {
+		zephyr,sram = &sram1;
+		zephyr,console = &usb_serial;
+		zephyr,shell-uart = &usb_serial;
+		zephyr,flash = &flash0;
+		zephyr,code-partition = &slot0_partition;
+		zephyr,display = &st7789v;
+		zephyr,touch = &touch_ctrl;
+	};
+
+	buttons {
+		compatible = "gpio-keys";
+
+		button0: button_0 {
+			gpios = <&gpio0 0 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+			label = "BOOT Button";
+			zephyr,code = <INPUT_KEY_0>;
+		};
+	};
+
+	mipi_dbi {
+		compatible = "zephyr,mipi-dbi-spi";
+		spi-dev = <&spi3>;
+		dc-gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>;     /* GPIO41 */
+		reset-gpios = <&gpio1 7 GPIO_ACTIVE_LOW>;   /* GPIO39 */
+		write-only;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		/*
+		 * The panel is 240x320 portrait. mdac = MV | BGR rotates it to
+		 * landscape 320x240. Init values follow the vendor ST7789T3 sequence.
+		 */
+		st7789v: st7789v@0 {
+			compatible = "sitronix,st7789v";
+			reg = <0>;
+			mipi-max-frequency = <DT_FREQ_M(40)>;
+			mipi-mode = "MIPI_DBI_MODE_SPI_4WIRE";
+			width = <320>;
+			height = <240>;
+			x-offset = <0>;
+			y-offset = <0>;
+			vcom = <0x1a>;
+			gctrl = <0x75>;
+			vrhs = <0x13>;
+			vdvs = <0x20>;
+			mdac = <0x28>;
+			lcm = <0x2c>;
+			pixel-format = <PANEL_PIXEL_FORMAT_RGB_565X>;
+			gamma = <0x01>;
+			porch-param = [0c 0c 00 33 33];
+			cmd2en-param = [5a 69 02 01];
+			pwctrl1-param = [a4 a1];
+			pvgam-param = [d0 0d 14 0d 0d 09 38
+				       44 4e 3a 17 18 2f 30];
+			nvgam-param = [d0 09 0f 08 07 14 37
+				       44 4d 38 15 16 2c 2e];
+			ram-param = [00 f0];
+			rgb-param = [40 02 14];
+		};
+	};
+};
+
+&flash0 {
+	reg = <0x0 DT_SIZE_M(16)>;
+	ranges = <0x0 0x0 DT_SIZE_M(16)>;
+};
+
+&psram0 {
+	size = <DT_SIZE_M(8)>;
+};
+
+&gpio0 {
+	status = "okay";
+
+	lcd_backlight {
+		gpio-hog;
+		gpios = <5 GPIO_ACTIVE_HIGH>;
+		output-high;
+		line-name = "lcd-backlight";
+	};
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&spi3 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+	pinctrl-0 = <&spim3_default>;
+	pinctrl-names = "default";
+	cs-gpios = <&gpio1 10 GPIO_ACTIVE_LOW>;     /* GPIO42 */
+};
+
+&i2c1 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	pinctrl-0 = <&i2c1_default>;
+	pinctrl-names = "default";
+
+	/* CST328 (0x1a, V1) or CST3530 (0x58, V2), detected at runtime */
+	touch_ctrl: touch@1a {
+		compatible = "hynitron,cst3xx";
+		reg = <0x1a>;
+		reset-gpios = <&gpio0 2 GPIO_ACTIVE_LOW>;
+		irq-gpios = <&gpio0 4 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+		/* Native portrait 240x320 -> landscape, matching mdac = MV */
+		screen-width = <240>;
+		screen-height = <320>;
+		swapped-x-y;
+		status = "okay";
+	};
+};
+
+&uart0 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&uart0_default>;
+	pinctrl-names = "default";
+};
+
+&usb_serial {
+	status = "okay";
+};
+
+&trng0 {
+	status = "okay";
+};
+
+&wdt0 {
+	status = "okay";
+};

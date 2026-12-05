@@ -3,14 +3,22 @@ cmake = "3.31"
 ninja = "1.12"
 node = "22"
 "npm:lv_font_conv" = "1.5.3"
+# Zephyr の Python ツール (west 等) 用
+python = "3.12"
+uv = "0.12"
 
 [env]
 # Homebrew の SDL2(sdl2-compat) / pkgconf を CMake から見つけられるようにする
 PKG_CONFIG_PATH = "/opt/homebrew/lib/pkgconfig"
+# Zephyr ワークスペース（リポジトリ外, mise run zephyr:setup で作成）
+ZEPHYR_WS = "{{env.HOME}}/zephyrproject"
+ZEPHYR_BASE = "{{env.HOME}}/zephyrproject/zephyr"
+ZEPHYR_VERSION = "v4.5.0"
+_.python.venv = { path = "{{env.HOME}}/zephyrproject/.venv", create = true }
 
 [tasks."setup:brew"]
-description = "SDL2・pkgconf・ffmpeg を Homebrew で入れる（mise 管理外）"
-run = "brew list sdl2-compat >/dev/null 2>&1 || brew list sdl2 >/dev/null 2>&1 || brew install sdl2; brew list pkgconf >/dev/null 2>&1 || brew install pkgconf; command -v ffmpeg >/dev/null || brew install ffmpeg"
+description = "SDL2・pkgconf・ffmpeg・dtc を Homebrew で入れる（mise 管理外）"
+run = "brew list sdl2-compat >/dev/null 2>&1 || brew list sdl2 >/dev/null 2>&1 || brew install sdl2; brew list pkgconf >/dev/null 2>&1 || brew install pkgconf; command -v ffmpeg >/dev/null || brew install ffmpeg; command -v dtc >/dev/null || brew install dtc"
 
 [tasks."font:download"]
 description = "Noto Sans JP (OFL) をダウンロード"
@@ -55,4 +63,36 @@ ls -lh docs/demo.gif
 """
 
 [tasks.clean]
-run = "rm -rf build"
+run = "rm -rf build build-zephyr"
+
+# ---------------- Zephyr ----------------
+
+[tasks."zephyr:setup"]
+description = "Zephyr ワークスペース (~/zephyrproject) を ESP32-S3 + LVGL に絞って構築"
+run = """
+set -e
+uv pip install -q west
+if [ ! -d "$ZEPHYR_WS/.west" ]; then
+  west init -m https://github.com/zephyrproject-rtos/zephyr --mr "$ZEPHYR_VERSION" "$ZEPHYR_WS"
+fi
+cd "$ZEPHYR_WS"
+# 必要なモジュールだけ取得してディスクを節約する
+west config manifest.project-filter -- '-.*,+hal_espressif,+lvgl'
+west update --narrow -o=--depth=1
+uv pip install -q -r zephyr/scripts/requirements-base.txt -r modules/hal/espressif/zephyr/requirements.txt
+west blobs fetch hal_espressif
+west sdk install --toolchains xtensa-espressif_esp32s3_zephyr-elf
+du -sh "$ZEPHYR_WS" ~/zephyr-sdk-* 2>/dev/null
+"""
+
+[tasks."zephyr:build"]
+description = "Zephyr 版をビルド（ESP32-S3-Touch-LCD-2.8）"
+run = "west build -b esp32s3_touch_lcd_2_8/esp32s3/procpu -d build-zephyr ports/zephyr"
+
+[tasks."zephyr:flash"]
+description = "ボードに書き込み（USB 接続が必要）"
+run = "west flash -d build-zephyr"
+
+[tasks."zephyr:monitor"]
+description = "シリアルログを表示"
+run = "west espressif monitor -d build-zephyr"

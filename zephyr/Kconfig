@@ -1,0 +1,11 @@
+config INPUT_CST3XX
+	bool "Hynitron CST328 / CST3530 touch controller"
+	default y
+	depends on DT_HAS_HYNITRON_CST3XX_ENABLED
+	depends on INPUT
+	select I2C
+	select GPIO
+	select INPUT_TOUCH
+	help
+	  Input driver for the Hynitron CST328 and CST3530 capacitive touch
+	  controllers, detected automatically at I2C address 0x1A or 0x58.

@@ -1,0 +1,7 @@
+/* タッチ (CST328 / CST3530) を LVGL のポインタ入力にする */
+/ {
+	lvgl_pointer {
+		compatible = "zephyr,lvgl-pointer-input";
+		input = <&touch_ctrl>;
+	};
+};

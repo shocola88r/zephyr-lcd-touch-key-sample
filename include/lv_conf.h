@@ -6,7 +6,7 @@
 #define LV_CONF_H
 
 /* 実機(ST7789)に合わせて RGB565 */
-#define LV_COLOR_DEPTH 16
+#define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
 
 #define LV_MEM_SIZE (256 * 1024U)
 
