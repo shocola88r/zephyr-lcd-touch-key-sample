@@ -1,4 +1,4 @@
-# lcp-kana-sample
+# zephyr-lcd-touch-key-sample
 
 A Japanese flick-input keyboard sample built with [LVGL](https://lvgl.io/).
 
