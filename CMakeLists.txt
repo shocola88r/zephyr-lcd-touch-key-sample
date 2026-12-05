@@ -44,8 +44,17 @@ if(FLICK_BUILD_SIM)
     add_executable(flick_sim ports/sdl_sim/main.c)
     target_link_libraries(flick_sim PRIVATE flick_ui flick_fonts lvgl PkgConfig::SDL2)
 
-    # ヘッドレス UI テスト（疑似タッチでフリック操作を検証）
+    # ヘッドレス実行ハーネス（メモリ上のディスプレイ + 疑似タッチ）
+    add_library(headless STATIC tests/headless.c)
+    target_include_directories(headless PUBLIC tests)
+    target_link_libraries(headless PUBLIC flick_ui flick_fonts lvgl PkgConfig::SDL2)
+
+    # UI テスト（疑似タッチでフリック操作を検証）
     add_executable(test_ui tests/test_ui.c)
-    target_link_libraries(test_ui PRIVATE flick_ui flick_fonts lvgl PkgConfig::SDL2)
+    target_link_libraries(test_ui PRIVATE headless)
     add_test(NAME ui COMMAND test_ui)
+
+    # README 用デモ GIF のフレーム書き出し（mise run demo）
+    add_executable(demo_gif tools/demo/demo_gif.c)
+    target_link_libraries(demo_gif PRIVATE headless)
 endif()

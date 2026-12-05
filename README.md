@@ -6,15 +6,22 @@ A Japanese flick-input keyboard sample built with [LVGL](https://lvgl.io/).
 - **Current stage:** an SDL simulator on the PC.
 - **Goal:** run the same UI code on Zephyr RTOS on the real board (see [Roadmap](#roadmap)).
 
+<p align="center">
+  <img src="docs/demo.gif" width="480" alt="Demo: typing こんにちは。です with kana flicks in layout B, switching to layout A, entering 2026+1 on the numeric keypad, and Hi! on QWERTY">
+</p>
+
+The red circle marks the finger position. The GIF is rendered headlessly from the real UI code with `mise run demo`.
+
 ## Quick start
 
-Tools are managed with [mise](https://mise.jdx.dev/). SDL2 comes from Homebrew.
+Tools are managed with [mise](https://mise.jdx.dev/). SDL2, pkgconf, and ffmpeg come from Homebrew.
 
 ```sh
 mise install          # cmake / ninja / node / lv_font_conv
-mise run setup:brew   # SDL2 (sdl2-compat) and pkgconf via Homebrew
+mise run setup:brew   # SDL2 (sdl2-compat), pkgconf, and ffmpeg via Homebrew
 mise run sim          # build and launch the simulator
 mise run test         # core unit tests + headless UI tests
+mise run demo         # regenerate docs/demo.gif (needs ffmpeg)
 ```
 
 ### Simulator options
@@ -105,7 +112,9 @@ lib/flick_core/    (1) Core, plain C99: key tables, flick direction detection,
 lib/flick_ui/      (2) UI, depends only on LVGL: layouts A/B, input modes, flick guide.
 ports/sdl_sim/     (3) Port layer for the SDL simulator.
 fonts/             Kana subset fonts generated with lv_font_conv (14/20/28 px).
-tests/             Core unit tests and headless UI tests driven by a fake pointer.
+tests/             Core unit tests, headless UI tests, and the headless harness
+                   (in-memory display + fake pointer) they share.
+tools/demo/        Records the README demo GIF using the same harness.
 include/lv_conf.h  LVGL configuration. LVGL v9.2.2 is fetched by CMake FetchContent.
 ```
 
