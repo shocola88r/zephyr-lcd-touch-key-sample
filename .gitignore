@@ -1,0 +1,4 @@
+build/
+tools/fonts/
+compile_commands.json
+.cache/
