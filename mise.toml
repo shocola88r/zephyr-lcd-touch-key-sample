@@ -1,0 +1,46 @@
+[tools]
+cmake = "3.31"
+ninja = "1.12"
+node = "22"
+"npm:lv_font_conv" = "1.5.3"
+
+[env]
+# Homebrew の SDL2(sdl2-compat) / pkgconf を CMake から見つけられるようにする
+PKG_CONFIG_PATH = "/opt/homebrew/lib/pkgconfig"
+
+[tasks."setup:brew"]
+description = "SDL2 と pkgconf を Homebrew で入れる（mise 管理外）"
+run = "brew list sdl2-compat >/dev/null 2>&1 || brew list sdl2 >/dev/null 2>&1 || brew install sdl2; brew list pkgconf >/dev/null 2>&1 || brew install pkgconf"
+
+[tasks."font:download"]
+description = "Noto Sans JP (OFL) をダウンロード"
+run = """
+mkdir -p tools/fonts
+test -f tools/fonts/NotoSansJP-Regular.otf || curl -fL -o tools/fonts/NotoSansJP-Regular.otf \
+  https://github.com/notofonts/noto-cjk/raw/main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf
+"""
+
+[tasks.font]
+description = "かなフォント(LVGL C ソース)を生成"
+depends = ["font:download"]
+run = "sh tools/gen_fonts.sh"
+
+[tasks.build]
+description = "シミュレータとテストをビルド"
+run = """
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+"""
+
+[tasks.test]
+description = "コアのユニットテスト"
+depends = ["build"]
+run = "ctest --test-dir build --output-on-failure"
+
+[tasks.sim]
+description = "SDL シミュレータを起動"
+depends = ["build"]
+run = "./build/flick_sim"
+
+[tasks.clean]
+run = "rm -rf build"
