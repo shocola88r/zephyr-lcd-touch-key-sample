@@ -54,8 +54,8 @@
 		#size-cells = <0>;
 
 		/*
-		 * The panel is 240x320 portrait. mdac = MV | BGR rotates it to
-		 * landscape 320x240. Init values follow the vendor ST7789T3 sequence.
+		 * The panel is 240x320 portrait. mdac = MY | MV | BGR rotates it to
+		 * landscape 320x240 (checked on a V2 board). Init values follow the vendor ST7789T3 sequence.
 		 */
 		st7789v: st7789v@0 {
 			compatible = "sitronix,st7789v";
@@ -70,7 +70,7 @@
 			gctrl = <0x75>;
 			vrhs = <0x13>;
 			vdvs = <0x20>;
-			mdac = <0x28>;
+			mdac = <0xa8>;
 			lcm = <0x2c>;
 			pixel-format = <PANEL_PIXEL_FORMAT_RGB_565X>;
 			gamma = <0x01>;
@@ -132,10 +132,15 @@
 		reg = <0x1a>;
 		reset-gpios = <&gpio0 2 GPIO_ACTIVE_LOW>;
 		irq-gpios = <&gpio0 4 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
-		/* Native portrait 240x320 -> landscape, matching mdac = MV */
+		/*
+		 * Native portrait 240x320 -> landscape, matching mdac = MV | MY.
+		 * Inversion is applied before the swap, so inverted-y flips the
+		 * landscape X axis.
+		 */
 		screen-width = <240>;
 		screen-height = <320>;
 		swapped-x-y;
+		inverted-y;
 		status = "okay";
 	};
 };

@@ -66,9 +66,9 @@ Zephyr has no upstream board for ESP32-S3-Touch-LCD-2.8, so this repository is a
 | LCD ST7789 (SPI3) | MOSI 45, SCLK 40, CS 42, DC 41, RST 39, backlight 5 |
 | Touch (I2C1, 400 kHz) | SDA 1, SCL 3, INT 4, RST 2 |
 
-The pins come from the Waveshare ESP-IDF demo. The panel is 240×320 portrait. It is rotated to landscape with the ST7789 MADCTL value (`mdac = <0x28>`), and touch coordinates are rotated to match with `swapped-x-y`.
+The pins come from the Waveshare ESP-IDF demo. The panel is 240×320 portrait. It is rotated to landscape with the ST7789 MADCTL value (`mdac = <0xa8>`, MY | MV | BGR), and touch coordinates are rotated to match with `swapped-x-y` and `inverted-y`. Zephyr applies the inversion before the swap, so `inverted-y` flips the landscape X axis.
 
-**Status:** the firmware builds. It has not yet been tested on the board, so the display rotation, color order, and touch mapping still need to be checked.
+**Status:** tested on a V2 board (CST3530 detected at 0x58). The display orientation and touch mapping match, and kana, numeric, and QWERTY input work, including flicks in all four directions.
 
 ## Layouts and input modes
 
@@ -168,6 +168,6 @@ The generated fonts are derived from Noto Sans JP and are distributed under the 
    - [x] ST7789 display (`sitronix,st7789v` over MIPI DBI/SPI) in landscape with LVGL.
    - [x] CST328 / CST3530 touch driver with auto-detection.
    - [x] `ports/zephyr/` reusing `flick_core` and `flick_ui` unchanged.
-   - [ ] Check the display rotation, colors, and touch mapping on the board.
+   - [x] Check the display rotation and touch mapping on the board (V2).
    - [ ] Tune the flick threshold with real fingers.
 3. **Possible later work:** Zephyr `native_sim` (Linux or Docker only, not native macOS), other MCUs, kana-to-kanji conversion.
