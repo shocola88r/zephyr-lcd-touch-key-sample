@@ -1,9 +1,10 @@
 /*
  * Hynitron CST328 / CST3530 capacitive touch controller (Zephyr input driver)
  *
- * Waveshare ESP32-S3-Touch-LCD-2.8 は V1 が CST328 (I2C 0x1A)、V2 が CST3530 (0x58)。
- * 起動時にリセット後、両方のアドレスを順に試して応答したチップを使う。
- * 報告するのは 1 点目のみ。回転・反転は touchscreen-common の DT プロパティで指定する。
+ * The Waveshare ESP32-S3-Touch-LCD-2.8 uses a CST328 (I2C 0x1A) on V1 boards
+ * and a CST3530 (0x58) on V2 boards. After reset the driver probes both
+ * addresses and uses the chip that answers. Only the first touch point is
+ * reported; rotation is set with the touchscreen-common DT properties.
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -20,14 +21,14 @@
 LOG_MODULE_REGISTER(cst3xx, CONFIG_INPUT_LOG_LEVEL);
 
 #define CST328_ADDR             0x1A
-#define CST328_REG_POINTS       0xD000 /* 1 点目: [0]状態 [1]X上位 [2]Y上位 [3]X/Y下位4bit [4]強さ */
-#define CST328_REG_POINT_NUM    0xD005 /* 下位 4bit が点数。読んだ後 0 を書いてクリア */
+#define CST328_REG_POINTS       0xD000 /* point 1: [0] state [1] X high [2] Y high [3] X/Y low nibbles [4] strength */
+#define CST328_REG_POINT_NUM    0xD005 /* low nibble = point count; write 0 after reading */
 #define CST328_REG_NORMAL_MODE  0xD109
 #define CST328_MAX_POINTS       5
 
 #define CST3530_ADDR            0x58
-#define CST3530_REG_DATA        0xD0070000 /* 9 バイト: [3]点数 [4]X下位 [5]Y下位 [7]X/Y上位4bit [8]有効フラグ */
-#define CST3530_REG_END_READ    0xD00002AB /* 読み出し終了の通知 */
+#define CST3530_REG_DATA        0xD0070000 /* 9 bytes: [3] count [4] X low [5] Y low [7] X/Y high nibbles [8] valid flag */
+#define CST3530_REG_END_READ    0xD00002AB /* tells the chip the read is finished */
 #define CST3530_MAX_POINTS      5
 
 enum cst3xx_chip {
@@ -37,7 +38,7 @@ enum cst3xx_chip {
 };
 
 struct cst3xx_config {
-    struct input_touchscreen_common_config common; /* 先頭に置く必要がある */
+    struct input_touchscreen_common_config common; /* must be the first member */
     struct i2c_dt_spec bus;
     struct gpio_dt_spec reset_gpio;
     struct gpio_dt_spec int_gpio;
@@ -53,7 +54,7 @@ struct cst3xx_data {
     bool pressed;
 };
 
-/* ---------- I2C（レジスタアドレスは big endian） ---------- */
+/* ---------- I2C (register addresses are big endian) ---------- */
 
 static int read_reg(const struct device *dev, uint32_t reg, size_t reg_len, uint8_t *buf, size_t len)
 {
@@ -85,7 +86,7 @@ static int write_reg(const struct device *dev, uint32_t reg, size_t reg_len, con
     return i2c_write(cfg->bus.bus, b, reg_len + len, data->addr);
 }
 
-/* ---------- 座標の読み出し ---------- */
+/* ---------- Reading coordinates ---------- */
 
 static int cst328_read(const struct device *dev, bool *touched, uint16_t *x, uint16_t *y)
 {
@@ -159,8 +160,8 @@ static void cst3xx_work_handler(struct k_work *work)
     }
 
     /*
-     * 割り込みなしなら常にポーリング。割り込みありでも、離した通知を
-     * 取りこぼさないよう押下中はポーリングを続ける。
+     * Without an interrupt line, always poll. With one, keep polling while
+     * touched so the release is not missed.
      */
     if (cfg->int_gpio.port == NULL || data->pressed) {
         k_work_reschedule(&data->work, K_MSEC(cfg->poll_period_ms));
@@ -176,7 +177,7 @@ static void cst3xx_isr(const struct device *port, struct gpio_callback *cb, uint
     k_work_reschedule(&data->work, K_NO_WAIT);
 }
 
-/* ---------- 初期化 ---------- */
+/* ---------- Initialization ---------- */
 
 static int cst3xx_detect(const struct device *dev)
 {
@@ -222,7 +223,7 @@ static int cst3xx_init(const struct device *dev)
         if (!gpio_is_ready_dt(&cfg->reset_gpio)) {
             return -ENODEV;
         }
-        /* リセット（論理 1 = アサート）→ 解除後、両チップの起動待ち */
+        /* Assert reset (logical 1), release it, then wait for either chip to boot */
         ret = gpio_pin_configure_dt(&cfg->reset_gpio, GPIO_OUTPUT_ACTIVE);
         if (ret < 0) {
             return ret;

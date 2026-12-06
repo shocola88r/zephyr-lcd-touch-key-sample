@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.20.0)
 
 get_filename_component(REPO_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 
-# このリポジトリ自体を Zephyr モジュールとして追加（ボード定義・CST3xx ドライバ）
+# Add this repository as a Zephyr module (board definition, CST3xx driver)
 list(APPEND ZEPHYR_EXTRA_MODULES ${REPO_ROOT})
 
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})

@@ -134,7 +134,7 @@ void hl_press(lv_point_t p)
 
 void hl_move_by(int dx, int dy)
 {
-    /* 何段階かに分けて動かす（実際の指の動きに近づける） */
+    /* Move in several steps, like a real finger */
     lv_point_t s = ptr;
     for (int k = 1; k <= move_steps; k++) {
         ptr.x = s.x + dx * k / move_steps;

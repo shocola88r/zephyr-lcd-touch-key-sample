@@ -1,6 +1,6 @@
 /**
- * Zephyr ポート: Waveshare ESP32-S3-Touch-LCD-2.8
- * ディスプレイ・タッチの初期化は Zephyr の LVGL モジュールと devicetree が行う。
+ * Zephyr port: Waveshare ESP32-S3-Touch-LCD-2.8
+ * The display and touch are set up by Zephyr's LVGL module and the devicetree.
  */
 #include "flick_ui.h"
 
@@ -25,7 +25,7 @@ int main(void)
         return 0;
     }
 
-    /* 生成フォントは const なので、コピーして記号用のフォールバックを付ける */
+    /* The generated fonts are const: copy them to attach symbol fallbacks */
     static lv_font_t f14, f20, f28;
     f14 = font_kana_14;
     f14.fallback = &lv_font_montserrat_14;

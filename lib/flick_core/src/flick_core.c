@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-/* 方向順: C, L, U, R, D */
+/* Direction order: C, L, U, R, D */
 const flick_key_t flick_kana_keys[FLICK_KANA_KEY_COUNT] = {
     {{"あ", "い", "う", "え", "お"}},
     {{"か", "き", "く", "け", "こ"}},
@@ -32,8 +32,8 @@ flick_dir_t flick_detect(int dx, int dy, int threshold)
 }
 
 /*
- * ゛゜小 の巡回表（ひらがな）。各行の中で次の要素へ、末尾は先頭へ戻る。
- * カタカナは +0x60 して同じ表を使う。
+ * ゛゜小 cycles (hiragana). Each row steps to the next entry and wraps around.
+ * Katakana uses the same table with +0x60.
  */
 static const uint16_t cycles[][4] = {
     {0x3042, 0x3041},         /* あぁ */
@@ -172,7 +172,7 @@ size_t utf8_offset(const char *s, size_t char_index)
     return off;
 }
 
-/* ---------- 数字 / QWERTY ---------- */
+/* ---------- Numeric / QWERTY ---------- */
 
 const flick_key_t flick_num_keys[FLICK_NUM_KEY_COUNT] = {
     {{"1"}}, {{"2"}}, {{"3"}},
@@ -184,7 +184,7 @@ const flick_key_t flick_num_keys[FLICK_NUM_KEY_COUNT] = {
 };
 
 const flick_key_t flick_qwerty_keys[FLICK_QWERTY_KEY_COUNT] = {
-    /* 最上段: 上フリックで数字 */
+    /* Top row: flick up for digits */
     {{"q", NULL, "1"}}, {{"w", NULL, "2"}}, {{"e", NULL, "3"}}, {{"r", NULL, "4"}}, {{"t", NULL, "5"}},
     {{"y", NULL, "6"}}, {{"u", NULL, "7"}}, {{"i", NULL, "8"}}, {{"o", NULL, "9"}}, {{"p", NULL, "0"}},
     {{"a"}}, {{"s"}}, {{"d"}}, {{"f"}}, {{"g"}}, {{"h"}}, {{"j"}}, {{"k"}}, {{"l"}},

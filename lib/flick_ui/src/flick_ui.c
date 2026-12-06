@@ -6,29 +6,29 @@
 
 #define KEY_GAP 2
 
-/* ---------- キー配置の定義 ---------- */
+/* ---------- Key map definitions ---------- */
 
 typedef enum {
-    K_NONE,     /* 空き（QWERTY 中段の左右の余白など） */
-    K_CHAR,     /* フリックキー（タップ＝中央） */
+    K_NONE,     /* gap (e.g. the margins of the QWERTY middle row) */
+    K_CHAR,     /* flick key (tap = center) */
     K_MOD,      /* ゛゜小 */
     K_BS,
     K_LEFT,
     K_RIGHT,
     K_SPACE,
     K_ENTER,
-    K_LAYOUT,   /* 配置 A/B 切替 */
-    K_KANAMODE, /* ひらがな/カタカナ */
-    K_MODE,     /* 入力モード切替 かな→数字→英字 */
+    K_LAYOUT,   /* switch layout A/B */
+    K_KANAMODE, /* hiragana / katakana */
+    K_MODE,     /* switch mode: kana -> numeric -> QWERTY */
     K_SHIFT,
     K_CLEAR,
 } key_type_t;
 
 typedef struct {
     key_type_t type;
-    const flick_key_t *fk; /* K_CHAR のとき */
-    const char *label;     /* NULL なら fk の中央文字（変換後）を表示 */
-    uint8_t w;             /* 行内での幅の比率 */
+    const flick_key_t *fk; /* for K_CHAR */
+    const char *label;     /* NULL: show fk's center output (after conversion) */
+    uint8_t w;             /* relative width within the row */
 } key_def_t;
 
 typedef struct {
@@ -48,7 +48,7 @@ typedef struct {
 #define CHL(table, i, lbl) {K_CHAR, &(table)[i], lbl, 1}
 #define FN(type, lbl) {type, NULL, lbl, 1}
 
-/* --- かな（5 列 × 4 段） --- */
+/* --- Kana (5 columns x 4 rows) --- */
 static const key_def_t kana_r0[] = {FN(K_LAYOUT, NULL), CH(flick_kana_keys, 0), CH(flick_kana_keys, 1),
                                     CH(flick_kana_keys, 2), FN(K_BS, LV_SYMBOL_BACKSPACE)};
 static const key_def_t kana_r1[] = {FN(K_LEFT, LV_SYMBOL_LEFT), CH(flick_kana_keys, 3), CH(flick_kana_keys, 4),
@@ -59,7 +59,7 @@ static const key_def_t kana_r3[] = {FN(K_MODE, "123"), FN(K_MOD, "゛゜小"), C
                                     CHL(flick_kana_keys, 10, "、。?!"), FN(K_ENTER, LV_SYMBOL_NEW_LINE)};
 static const row_def_t kana_rows[] = {ROW(kana_r0), ROW(kana_r1), ROW(kana_r2), ROW(kana_r3)};
 
-/* --- C: 数字テンキー（5 列 × 4 段） --- */
+/* --- C: numeric keypad (5 columns x 4 rows) --- */
 static const key_def_t num_r0[] = {FN(K_LAYOUT, NULL), CH(flick_num_keys, 0), CH(flick_num_keys, 1),
                                    CH(flick_num_keys, 2), FN(K_BS, LV_SYMBOL_BACKSPACE)};
 static const key_def_t num_r1[] = {FN(K_LEFT, LV_SYMBOL_LEFT), CH(flick_num_keys, 3), CH(flick_num_keys, 4),
@@ -71,7 +71,7 @@ static const key_def_t num_r3[] = {FN(K_MODE, "ABC"), CHL(flick_num_keys, FLICK_
                                    FN(K_ENTER, LV_SYMBOL_NEW_LINE)};
 static const row_def_t num_rows[] = {ROW(num_r0), ROW(num_r1), ROW(num_r2), ROW(num_r3)};
 
-/* --- D: QWERTY（各行の幅の合計 20） --- */
+/* --- D: QWERTY (widths add up to 20 per row) --- */
 #define Q(i) {K_CHAR, &flick_qwerty_keys[i], NULL, 2}
 static const key_def_t qw_r0[] = {Q(0), Q(1), Q(2), Q(3), Q(4), Q(5), Q(6), Q(7), Q(8), Q(9)};
 static const key_def_t qw_r1[] = {{K_NONE, NULL, NULL, 1}, Q(10), Q(11), Q(12), Q(13), Q(14),
@@ -90,7 +90,7 @@ static const keymap_t keymaps[FLICK_MODE_COUNT] = {
     [FLICK_MODE_QWERTY] = KMAP(qw_rows),
 };
 
-/* ガイドの 3x3 グリッド上の位置（C, L, U, R, D の順） */
+/* Cell positions in the 3x3 guide grid (order C, L, U, R, D) */
 static const uint8_t guide_col[FLICK_DIR_COUNT] = {1, 0, 1, 2, 1};
 static const uint8_t guide_row[FLICK_DIR_COUNT] = {1, 1, 0, 1, 2};
 
@@ -114,9 +114,9 @@ static struct {
     flick_dir_t dir;
 } s;
 
-/* ---------- 文字処理 ---------- */
+/* ---------- Text handling ---------- */
 
-/** モードに応じた変換（かな→カタカナ、英字→大文字）をかけて 1 文字を出力形にする */
+/** Convert one character for the current mode (kana -> katakana, letters -> uppercase) */
 static void to_output(const char *in, char out[5])
 {
     size_t len;
@@ -155,7 +155,7 @@ static void apply_modifier(void)
     lv_textarea_add_text(s.ta, buf);
 }
 
-/* ---------- フリックガイド ---------- */
+/* ---------- Flick guide ---------- */
 
 static void guide_create(void)
 {
@@ -196,13 +196,13 @@ static void guide_show(lv_obj_t *key, const flick_key_t *fk)
     int32_t x = (a.x1 + a.x2) / 2 - size / 2;
     int32_t y;
     if (s.mode == FLICK_MODE_QWERTY) {
-        /* キーが小さく指で隠れるので、中央セルをキーの上に出す */
+        /* Keys are small and hidden by the finger, so show the center cell above the key */
         y = a.y1 - cell * 2;
     } else {
         y = (a.y1 + a.y2) / 2 - size / 2;
     }
 
-    /* 画面外にはみ出さないよう補正 */
+    /* Keep the guide on screen */
     x = LV_CLAMP(0, x, lv_obj_get_width(s.root) - size);
     y = LV_CLAMP(0, y, lv_obj_get_height(s.root) - size);
 
@@ -232,7 +232,7 @@ static void guide_hide(void)
     lv_obj_set_hidden(s.guide, true);
 }
 
-/* ---------- キーボード ---------- */
+/* ---------- Keyboard ---------- */
 
 static void apply_layout(void);
 
@@ -242,7 +242,7 @@ static void rebuild_async(void *unused)
     apply_layout();
 }
 
-/** 押されたボタン自身を消すことになるので、イベント処理の外で作り直す */
+/** Rebuild outside the event handler, since it deletes the button being handled */
 static void request_rebuild(void)
 {
     lv_async_call(rebuild_async, NULL);
@@ -422,9 +422,9 @@ static void build_keyboard(void)
             lv_obj_set_style_pad_all(btn, 0, 0);
             lv_obj_set_style_bg_color(btn, key_color(k), 0);
             lv_obj_set_style_bg_color(btn, lv_color_hex(0x9EC5FE), LV_STATE_PRESSED);
-            /* フリックでキー外に出ても押下を維持する（これがないと PRESS_LOST になる） */
+            /* Keep the key pressed when a flick leaves it (otherwise LVGL sends PRESS_LOST) */
             lv_obj_set_press_lock(btn, true);
-            /* キーを押してもテキストエリアのフォーカス（カーソル）を奪わない */
+            /* Do not steal focus (and the cursor) from the text area */
             lv_obj_set_click_focusable(btn, false);
             lv_obj_add_event_cb(btn, key_event_cb, LV_EVENT_ALL, (void *)k);
 
@@ -435,9 +435,9 @@ static void build_keyboard(void)
             char buf[5];
             lv_label_set_text(lbl, key_label(k, buf));
 
-            /* キー幅に収まらないラベルは小さいフォントにする */
+            /* Use the small font for labels that do not fit the key */
             if (s.font_small) {
-                /* ラベルは内容に合わせた幅になるので、レイアウト確定後の幅で判定する */
+                /* Labels size to their content, so measure after layout */
                 lv_obj_update_layout(lbl);
                 if (lv_obj_get_width(lbl) > x1 - x0 - KEY_GAP - 4) {
                     lv_obj_set_style_text_font(lbl, s.font_small, 0);
@@ -450,7 +450,7 @@ static void build_keyboard(void)
 
 flick_layout_t flick_ui_get_effective_layout(void)
 {
-    /* QWERTY は横幅が要るので常にキーボード下 */
+    /* QWERTY needs the full width, so the keyboard is always at the bottom */
     return s.mode == FLICK_MODE_QWERTY ? FLICK_LAYOUT_A : s.layout;
 }
 
@@ -476,7 +476,7 @@ static void apply_layout(void)
     build_keyboard();
 }
 
-/* ---------- 公開 API ---------- */
+/* ---------- Public API ---------- */
 
 void flick_ui_create(lv_obj_t *parent, const flick_ui_config_t *cfg)
 {
@@ -496,7 +496,7 @@ void flick_ui_create(lv_obj_t *parent, const flick_ui_config_t *cfg)
     s.ta = lv_textarea_create(parent);
     lv_obj_set_style_text_font(s.ta, s.font, 0);
     lv_obj_set_style_radius(s.ta, 0, 0);
-    lv_obj_add_state(s.ta, LV_STATE_FOCUSED); /* カーソルを常に表示 */
+    lv_obj_add_state(s.ta, LV_STATE_FOCUSED); /* always show the cursor */
 
     s.kb = lv_obj_create(parent);
     lv_obj_set_scrollable(s.kb, false);

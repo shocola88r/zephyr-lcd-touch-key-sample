@@ -1,8 +1,8 @@
 /**
- * README 用デモの録画: ヘッドレス実行で操作の台本を流し、
- * 20fps で PPM の連番を書き出す（GIF 化は ffmpeg、`mise run demo` を参照）。
- * 押下中の指の位置には半透明の丸を描き込む。
- *   ./build/demo_gif <出力ディレクトリ>
+ * Records the README demo: plays a scripted session headlessly and writes
+ * numbered PPM frames at 20 fps (ffmpeg turns them into a GIF; see
+ * `mise run demo`). A translucent circle marks the finger while pressed.
+ *   ./build/demo_gif <output directory>
  */
 #include "headless.h"
 
@@ -35,7 +35,7 @@ static void write_frame(void)
                 int dx = x - p.x, dy = y - p.y;
                 int d2 = dx * dx + dy * dy;
                 if (d2 <= FINGER_R * FINGER_R) {
-                    /* 指: 赤の半透明、縁は少し濃く */
+                    /* finger: translucent red with a darker rim */
                     int a = d2 >= (FINGER_R - 2) * (FINGER_R - 2) ? 200 : 130;
                     const uint8_t fc[3] = {229, 57, 53};
                     for (int c = 0; c < 3; c++) {
@@ -71,12 +71,12 @@ int main(int argc, char **argv)
     out_dir = argv[1];
 
     hl_init(FLICK_LAYOUT_B, FLICK_MODE_KANA);
-    /* 見る人が追えるよう、ゆっくりめに動かす */
+    /* Move slowly enough for viewers to follow */
     hl_set_motion(6, 40, 220);
     hl_set_frame_hook(frame_hook);
     pause_ms(600);
 
-    /* かな（配置 B）: こんにちは。 */
+    /* Kana (layout B): こんにちは。 */
     hl_flick("か", 0, 32);   /* こ */
     pause_ms(250);
     hl_flick("わ", 0, -32);  /* ん */
@@ -100,11 +100,11 @@ int main(int argc, char **argv)
     hl_flick("さ", 0, -32);  /* す */
     pause_ms(800);
 
-    /* 配置 A に切り替え */
+    /* Switch to layout A */
     hl_tap("→A");
     pause_ms(800);
 
-    /* C: 数字 */
+    /* C: numeric */
     hl_tap(LV_SYMBOL_NEW_LINE);
     pause_ms(200);
     hl_tap("123");
@@ -131,7 +131,7 @@ int main(int argc, char **argv)
     hl_flick(".,?!", 32, 0); /* ! */
     pause_ms(800);
 
-    /* かなに戻る（配置 A のまま） */
+    /* Back to kana (still layout A) */
     hl_tap("あいう");
     pause_ms(1500);
 
