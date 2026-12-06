@@ -96,3 +96,9 @@ run = "west flash -d build-zephyr"
 [tasks."zephyr:monitor"]
 description = "シリアルログを表示"
 run = "west espressif monitor -d build-zephyr"
+
+# ---------------------------------------------------------------- 3D case
+
+[tasks.case]
+description = "3D プリント用ケース (hardware/case/case.stl / case.step) を生成（CadQuery, 初回は約 1GB 取得）"
+run = "uv run --no-project --python 3.12 --with cadquery==2.8.0 python hardware/case/case.py"

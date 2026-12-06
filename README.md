@@ -70,6 +70,24 @@ The pins come from the Waveshare ESP-IDF demo. The panel is 240×320 portrait. I
 
 **Status:** tested on a V2 board (CST3530 detected at 0x58). The display orientation and touch mapping match, and kana, numeric, and QWERTY input work, including flicks in all four directions.
 
+## 3D-printed case
+
+<p align="center"><img src="docs/case_preview.png" width="720" alt="Case preview: tray with USB-C and connector openings on the short side, button and TF card openings on the long side, four screw holes in the floor"></p>
+
+`hardware/case/` contains a one-piece tray for the board. Print `case.stl` directly, or edit `case.step` in a CAD tool. Both are generated from `case.py` (CadQuery) with `mise run case`, and the parameters at the top of the script (clearance, wall, floor thickness, optional openings) can be changed.
+
+- **Outside size:** 55.1 × 77.7 × 12.4 mm. The wall ends flush with the touch glass.
+- **Mounting:** the board's four M2.5 standoffs sit on the floor. Fasten them from below with four **M2.5 × 4 mm** pan-head screws (counterbored holes). Do not use 5 mm or longer: the tip reaches the PCB.
+- **Openings:**
+  - USB-C, sized for a normal cable plug, so power and flashing keep working.
+  - The UART and I2C connectors.
+  - BOOT / RESET / PWR (press with a pin).
+  - The TF card slot.
+  - The volume trimmer, through the floor.
+- **Printing:** floor down, no supports. 0.2 mm layers in PLA or PETG work.
+
+All positions come from Waveshare's 3D model of the board (not included in this repository). With that model, the board's 451 solids do not intersect the case, and a USB-C plug (8.25 × 2.4 mm metal, 12 × 6.5 mm overmold) fits without touching it. The case has been printed and assembled with M2.5 × 4 mm screws. If the fit is tight on your printer, increase `CLEARANCE` in `case.py`.
+
 ## Layouts and input modes
 
 Layout and input mode are switched independently.
@@ -148,6 +166,7 @@ fonts/             Kana subset fonts generated with lv_font_conv (14/20/28 px).
 tests/             Core unit tests, headless UI tests, and the headless harness
                    (in-memory display + fake pointer) they share.
 tools/demo/        Records the README demo GIF using the same harness.
+hardware/case/     3D-printable case (CadQuery source, STL, STEP).
 include/lv_conf.h  LVGL configuration. LVGL v9.6.0 is fetched by CMake FetchContent.
 ```
 

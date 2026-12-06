@@ -4,3 +4,4 @@ compile_commands.json
 .cache/
 build-zephyr/
 .DS_Store
+__pycache__/
