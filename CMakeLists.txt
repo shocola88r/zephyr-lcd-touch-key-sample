@@ -22,13 +22,14 @@ if(FLICK_BUILD_SIM)
     pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
 
     include(FetchContent)
-    set(LV_CONF_PATH ${CMAKE_CURRENT_SOURCE_DIR}/include/lv_conf.h CACHE STRING "" FORCE)
-    set(LV_CONF_BUILD_DISABLE_EXAMPLES ON CACHE BOOL "" FORCE)
-    set(LV_CONF_BUILD_DISABLE_DEMOS ON CACHE BOOL "" FORCE)
-    set(LV_CONF_BUILD_DISABLE_THORVG_INTERNAL ON CACHE BOOL "" FORCE)
+    # Zephyr の LVGL モジュールと同じ版にそろえる
+    set(LV_BUILD_CONF_PATH ${CMAKE_CURRENT_SOURCE_DIR}/include/lv_conf.h CACHE PATH "" FORCE)
+    set(CONFIG_LV_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(CONFIG_LV_BUILD_DEMOS OFF CACHE BOOL "" FORCE)
+    set(LV_BUILD_INSTALL OFF CACHE BOOL "" FORCE)
     FetchContent_Declare(lvgl
         GIT_REPOSITORY https://github.com/lvgl/lvgl.git
-        GIT_TAG v9.2.2
+        GIT_TAG v9.6.0
         GIT_SHALLOW TRUE)
     FetchContent_MakeAvailable(lvgl)
     target_include_directories(lvgl PUBLIC ${SDL2_INCLUDE_DIRS})
