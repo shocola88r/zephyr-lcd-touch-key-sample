@@ -77,7 +77,7 @@ The pins come from the Waveshare ESP-IDF demo. The panel is 240×320 portrait. I
 `hardware/case/` contains a one-piece tray for the board. Print `case.stl` directly, or edit `case.step` in a CAD tool. Both are generated from `case.py` (CadQuery) with `mise run case`, and the parameters at the top of the script (clearance, wall, floor thickness, optional openings) can be changed.
 
 - **Outside size:** 55.1 × 77.7 × 12.4 mm. The wall ends flush with the touch glass.
-- **Mounting:** the board's four M2.5 standoffs sit on the floor. Fasten them from below with four **M2.5 × 5 mm** screws (pan head; the holes are counterbored).
+- **Mounting:** the board's four M2.5 standoffs sit on the floor. Fasten them from below with four **M2.5 × 4 mm** pan-head screws (counterbored holes). Do not use 5 mm or longer: the tip reaches the PCB.
 - **Openings:**
   - USB-C, sized for a normal cable plug, so power and flashing keep working.
   - The UART and I2C connectors.
@@ -86,7 +86,7 @@ The pins come from the Waveshare ESP-IDF demo. The panel is 240×320 portrait. I
   - The volume trimmer, through the floor.
 - **Printing:** floor down, no supports. 0.2 mm layers in PLA or PETG work.
 
-All positions come from Waveshare's 3D model of the board (not included in this repository). With that model, the board's 451 solids do not intersect the case, and a USB-C plug (8.25 × 2.4 mm metal, 12 × 6.5 mm overmold) fits without touching it. **The case has not been test-printed yet.** If the fit is tight, increase `CLEARANCE` in `case.py`.
+All positions come from Waveshare's 3D model of the board (not included in this repository). With that model, the board's 451 solids do not intersect the case, and a USB-C plug (8.25 × 2.4 mm metal, 12 × 6.5 mm overmold) fits without touching it. The case has been printed and assembled with M2.5 × 4 mm screws. If the fit is tight on your printer, increase `CLEARANCE` in `case.py`.
 
 ## Layouts and input modes
 

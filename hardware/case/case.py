@@ -2,7 +2,7 @@
 Simple 3D-printable case for the Waveshare ESP32-S3-Touch-LCD-2.8.
 
 A one-piece tray: the board's four M2.5 SMT standoffs sit on the floor and
-are fastened from below with M2.5 x 5 mm screws. The wall surrounds the
+are fastened from below with M2.5 x 4 mm screws (5 mm reaches the PCB). The wall surrounds the
 touch glass and ends flush with its front face. Openings keep the USB-C
 port usable (power / flashing) with a normal cable, plus the UART / I2C
 connectors, the BOOT / RESET / PWR buttons, the TF card slot and the
