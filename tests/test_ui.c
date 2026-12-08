@@ -1,7 +1,11 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /**
- * ヘッドレス UI テスト: メモリ上のディスプレイと疑似ポインタで
- * タップ/フリックを流し込み、テキストエリアの内容を検証する。
- *   ./build/test_ui [スクリーンショット出力ディレクトリ]
+ * @brief Headless UI test: feeds taps and flicks through a fake pointer on an
+ * in-memory display and checks the text area.
+ *   ./build/test_ui [screenshot output directory]
  */
 #include "headless.h"
 
@@ -11,6 +15,12 @@
 static int failures;
 static const char *shot_dir;
 
+/**
+ * @brief Checks the text area contents and records a failure if they differ.
+ *
+ * @param expected Expected UTF-8 text.
+ * @param line     Source line for the error message.
+ */
 static void expect_text(const char *expected, int line)
 {
     const char *got = hl_text();
@@ -21,6 +31,11 @@ static void expect_text(const char *expected, int line)
 }
 #define EXPECT(s) expect_text((s), __LINE__)
 
+/**
+ * @brief Saves a screenshot when an output directory was given.
+ *
+ * @param name File name without extension.
+ */
 static void save_bmp(const char *name)
 {
     if (!shot_dir) {
@@ -38,30 +53,30 @@ int main(int argc, char **argv)
     shot_dir = argc > 1 ? argv[1] : NULL;
     hl_init(FLICK_LAYOUT_A, FLICK_MODE_KANA);
 
-    /* --- レイアウト A --- */
+    /* --- Layout A --- */
     hl_tap("あ");
     EXPECT("あ");
-    hl_flick("か", 0, -30); /* 上 → く */
+    hl_flick("か", 0, -30); /* up -> く */
     EXPECT("あく");
     hl_tap("゛゜小");
     EXPECT("あぐ");
-    hl_flick("は", -30, 0); /* 左 → ひ */
+    hl_flick("は", -30, 0); /* left -> ひ */
     hl_tap("゛゜小");
     hl_tap("゛゜小");
     EXPECT("あぐぴ");
-    hl_flick("か", 8, -8); /* しきい値未満 → か */
+    hl_flick("か", 8, -8); /* below threshold -> か */
     EXPECT("あぐぴか");
-    hl_flick("わ", 0, 20); /* 下は未割当 → 何も入らない */
+    hl_flick("わ", 0, 20); /* down is unassigned -> nothing */
     EXPECT("あぐぴか");
 
-    /* ガイド表示中のスクリーンショット */
+    /* Screenshot while the guide is shown */
     hl_press(hl_key_center("た"));
     hl_move_by(0, -25);
     save_bmp("layout_a_flick");
     hl_release();
     EXPECT("あぐぴかつ");
 
-    /* --- A→B 切替（テキストは保持） --- */
+    /* --- Switch A -> B (text is kept) --- */
     hl_tap("→B");
     hl_run(50);
     if (flick_ui_get_layout() != FLICK_LAYOUT_B) {
@@ -72,17 +87,17 @@ int main(int argc, char **argv)
     hl_tap(LV_SYMBOL_BACKSPACE);
     EXPECT("あぐぴか");
 
-    /* カタカナ */
+    /* Katakana */
     hl_tap("カナ");
     hl_run(50);
-    hl_flick("ハ", 30, 0); /* 右 → ヘ */
+    hl_flick("ハ", 30, 0); /* right -> ヘ */
     hl_tap("゛゜小");
     EXPECT("あぐぴかベ");
-    hl_flick("ア", 0, -30); /* ウ → ゥ */
+    hl_flick("ア", 0, -30); /* ウ -> ゥ */
     hl_tap("゛゜小");
     EXPECT("あぐぴかベゥ");
 
-    /* カーソル移動して途中に挿入 */
+    /* Move the cursor and insert in the middle */
     hl_tap(LV_SYMBOL_LEFT);
     hl_tap(LV_SYMBOL_LEFT);
     hl_tap("空白");
@@ -94,7 +109,7 @@ int main(int argc, char **argv)
     hl_release();
     EXPECT("あぐぴか　「ベゥ");
 
-    /* --- C: 数字テンキー（配置 B のまま） --- */
+    /* --- C: numeric keypad (still layout B) --- */
     hl_tap("123");
     if (flick_ui_get_mode() != FLICK_MODE_NUM || flick_ui_get_effective_layout() != FLICK_LAYOUT_B) {
         fprintf(stderr, "expected NUM mode in layout B\n");
@@ -104,9 +119,9 @@ int main(int argc, char **argv)
     EXPECT("");
     hl_tap("1");
     hl_tap("2");
-    hl_flick("0", 0, -30); /* 上 → + */
+    hl_flick("0", 0, -30); /* up -> + */
     hl_tap("3");
-    hl_flick("()[]", 30, 0); /* 右 → ) */
+    hl_flick("()[]", 30, 0); /* right -> ) */
     hl_tap("space");
     EXPECT("12+3) ");
     hl_press(hl_key_center("0"));
@@ -115,31 +130,31 @@ int main(int argc, char **argv)
     hl_release();
     EXPECT("12+3) -");
 
-    /* --- D: QWERTY（配置は A に強制、選択中の B は保持） --- */
+    /* --- D: QWERTY (shown in layout A; the chosen B is kept) --- */
     hl_tap("ABC");
     if (flick_ui_get_mode() != FLICK_MODE_QWERTY || flick_ui_get_effective_layout() != FLICK_LAYOUT_A ||
         flick_ui_get_layout() != FLICK_LAYOUT_B) {
         fprintf(stderr, "expected QWERTY mode shown in layout A\n");
         failures++;
     }
-    hl_tap(LV_SYMBOL_UP); /* シフト 1 回 → 次の 1 文字だけ大文字 */
+    hl_tap(LV_SYMBOL_UP); /* shift once -> next letter only */
     hl_tap("H");
     hl_tap("i");
-    hl_flick("q", 0, -25); /* 上 → 1 */
+    hl_flick("q", 0, -25); /* up -> 1 */
     hl_tap(LV_SYMBOL_UP);
-    hl_tap(LV_SYMBOL_UP); /* 2 回 → 大文字固定 */
+    hl_tap(LV_SYMBOL_UP); /* twice -> caps lock */
     hl_tap("O");
     hl_tap("K");
-    hl_tap(LV_SYMBOL_UP); /* 3 回目で解除 */
-    hl_flick(".,?!", 0, -25); /* 上 → ? */
+    hl_tap(LV_SYMBOL_UP); /* third tap releases it */
+    hl_flick(".,?!", 0, -25); /* up -> ? */
     EXPECT("12+3) -Hi1OK?");
-    hl_run(300); /* 離した後のテーマの色戻りアニメーションを待つ */
+    hl_run(300); /* wait for the theme's release color transition */
     hl_press(hl_key_center("g"));
     save_bmp("qwerty_press");
     hl_release();
     EXPECT("12+3) -Hi1OK?g");
 
-    /* かなに戻ると配置 B に復帰 */
+    /* Back to kana restores layout B */
     hl_tap("あいう");
     if (flick_ui_get_mode() != FLICK_MODE_KANA || flick_ui_get_effective_layout() != FLICK_LAYOUT_B) {
         fprintf(stderr, "expected KANA mode back in layout B\n");

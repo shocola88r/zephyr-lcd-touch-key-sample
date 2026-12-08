@@ -1,5 +1,9 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /**
- * SDL シミュレータ用ポート層
+ * @brief Port layer for the SDL simulator
  *   ./build/flick_sim [--layout A|B] [--mode kana|num|qwerty] [--threshold N] [--zoom N]
  */
 #include "flick_ui.h"
@@ -20,6 +24,7 @@ LV_FONT_DECLARE(font_kana_28);
 static lv_display_t *g_disp;
 static int g_threshold;
 
+/** Shows the current threshold in the window title and on stdout. */
 static void update_title(void)
 {
     char title[96];
@@ -28,6 +33,13 @@ static void update_title(void)
     printf("threshold = %d px\n", g_threshold);
 }
 
+/**
+ * @brief Changes the flick threshold from the PC keyboard.
+ *
+ * '+' / '=' / ';' / Up increase it and '-' / Down decrease it, within 3-60 px.
+ *
+ * @param e LVGL key event.
+ */
 static void key_cb(lv_event_t *e)
 {
     uint32_t key = lv_event_get_key(e);
@@ -82,7 +94,7 @@ int main(int argc, char **argv)
     lv_sdl_window_set_zoom(disp, zoom);
     lv_sdl_mouse_create();
 
-    /* 生成フォントは const なので、コピーして記号用のフォールバックを付ける */
+    /* The generated fonts are const: copy them to attach symbol fallbacks */
     static lv_font_t f14, f20, f28;
     f14 = font_kana_14;
     f14.fallback = &lv_font_montserrat_14;
@@ -100,7 +112,7 @@ int main(int argc, char **argv)
     };
     flick_ui_create(lv_screen_active(), &cfg);
 
-    /* PC のキーボードでしきい値を調整する（シミュレータ専用） */
+    /* Tune the threshold from the PC keyboard (simulator only) */
     g_disp = disp;
     g_threshold = threshold;
     lv_indev_t *kbd = lv_sdl_keyboard_create();

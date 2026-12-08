@@ -1,27 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+
 [tools]
 cmake = "3.31"
 ninja = "1.12"
 node = "22"
 "npm:lv_font_conv" = "1.5.3"
-# Zephyr の Python ツール (west 等) 用
+# Python tools for Zephyr (west etc.)
 python = "3.12"
 uv = "0.12"
 
 [env]
-# Homebrew の SDL2(sdl2-compat) / pkgconf を CMake から見つけられるようにする
+# Let CMake find Homebrew's SDL2 (sdl2-compat) and pkgconf
 PKG_CONFIG_PATH = "/opt/homebrew/lib/pkgconfig"
-# Zephyr ワークスペース（リポジトリ外, mise run zephyr:setup で作成）
+# Zephyr workspace (outside the repo, created by mise run zephyr:setup)
 ZEPHYR_WS = "{{env.HOME}}/zephyrproject"
 ZEPHYR_BASE = "{{env.HOME}}/zephyrproject/zephyr"
 ZEPHYR_VERSION = "v4.5.0"
 _.python.venv = { path = "{{env.HOME}}/zephyrproject/.venv", create = true }
 
 [tasks."setup:brew"]
-description = "SDL2・pkgconf・ffmpeg・dtc を Homebrew で入れる（mise 管理外）"
+description = "Install SDL2, pkgconf, ffmpeg and dtc with Homebrew (not managed by mise)"
 run = "brew list sdl2-compat >/dev/null 2>&1 || brew list sdl2 >/dev/null 2>&1 || brew install sdl2; brew list pkgconf >/dev/null 2>&1 || brew install pkgconf; command -v ffmpeg >/dev/null || brew install ffmpeg; command -v dtc >/dev/null || brew install dtc"
 
 [tasks."font:download"]
-description = "Noto Sans JP (OFL) をダウンロード"
+description = "Download Noto Sans JP (OFL)"
 run = """
 mkdir -p tools/fonts
 test -f tools/fonts/NotoSansJP-Regular.otf || curl -fL -o tools/fonts/NotoSansJP-Regular.otf \
@@ -29,29 +31,29 @@ test -f tools/fonts/NotoSansJP-Regular.otf || curl -fL -o tools/fonts/NotoSansJP
 """
 
 [tasks.font]
-description = "かなフォント(LVGL C ソース)を生成"
+description = "Generate the kana fonts (LVGL C sources)"
 depends = ["font:download"]
 run = "sh tools/gen_fonts.sh"
 
 [tasks.build]
-description = "シミュレータとテストをビルド"
+description = "Build the simulator and tests"
 run = """
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 """
 
 [tasks.test]
-description = "コアのユニットテスト"
+description = "Run the core and UI tests"
 depends = ["build"]
 run = "ctest --test-dir build --output-on-failure"
 
 [tasks.sim]
-description = "SDL シミュレータを起動"
+description = "Run the SDL simulator"
 depends = ["build"]
 run = "./build/flick_sim"
 
 [tasks.demo]
-description = "README 用のデモ GIF (docs/demo.gif) を生成（要 ffmpeg）"
+description = "Generate the README demo GIF (docs/demo.gif, needs ffmpeg)"
 depends = ["build"]
 run = """
 rm -rf build/demo_frames && mkdir -p build/demo_frames docs
@@ -68,7 +70,7 @@ run = "rm -rf build build-zephyr"
 # ---------------- Zephyr ----------------
 
 [tasks."zephyr:setup"]
-description = "Zephyr ワークスペース (~/zephyrproject) を ESP32-S3 + LVGL に絞って構築"
+description = "Set up the Zephyr workspace (~/zephyrproject), limited to ESP32-S3 + LVGL"
 run = """
 set -e
 uv pip install -q west
@@ -76,7 +78,7 @@ if [ ! -d "$ZEPHYR_WS/.west" ]; then
   west init -m https://github.com/zephyrproject-rtos/zephyr --mr "$ZEPHYR_VERSION" "$ZEPHYR_WS"
 fi
 cd "$ZEPHYR_WS"
-# 必要なモジュールだけ取得してディスクを節約する
+# Fetch only the modules we need to save disk space
 west config manifest.project-filter -- '-.*,+hal_espressif,+lvgl'
 west update --narrow -o=--depth=1
 uv pip install -q -r zephyr/scripts/requirements-base.txt -r modules/hal/espressif/zephyr/requirements.txt
@@ -86,19 +88,19 @@ du -sh "$ZEPHYR_WS" ~/zephyr-sdk-* 2>/dev/null
 """
 
 [tasks."zephyr:build"]
-description = "Zephyr 版をビルド（ESP32-S3-Touch-LCD-2.8）"
+description = "Build the Zephyr firmware (ESP32-S3-Touch-LCD-2.8)"
 run = "west build -b esp32s3_touch_lcd_2_8/esp32s3/procpu -d build-zephyr ports/zephyr"
 
 [tasks."zephyr:flash"]
-description = "ボードに書き込み（USB 接続が必要）"
+description = "Flash the board (over USB)"
 run = "west flash -d build-zephyr"
 
 [tasks."zephyr:monitor"]
-description = "シリアルログを表示"
+description = "Show the serial log"
 run = "west espressif monitor -d build-zephyr"
 
 # ---------------------------------------------------------------- 3D case
 
 [tasks.case]
-description = "3D プリント用ケース (hardware/case/case.stl / case.step) を生成（CadQuery, 初回は約 1GB 取得）"
+description = "Generate the 3D-printable case (hardware/case/case.stl / case.step; CadQuery, about 1 GB on first run)"
 run = "uv run --no-project --python 3.12 --with cadquery==2.8.0 python hardware/case/case.py"

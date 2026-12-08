@@ -1,9 +1,9 @@
-"""
-Simple 3D-printable case for the Waveshare ESP32-S3-Touch-LCD-2.8.
+# SPDX-License-Identifier: Apache-2.0
+"""Simple 3D-printable case for the Waveshare ESP32-S3-Touch-LCD-2.8.
 
 A one-piece tray: the board's four M2.5 SMT standoffs sit on the floor and
-are fastened from below with M2.5 x 4 mm screws (5 mm reaches the PCB). The wall surrounds the
-touch glass and ends flush with its front face. Openings keep the USB-C
+are fastened from below with M2.5 x 4 mm screws (5 mm reaches the PCB).
+The wall surrounds the touch glass and ends flush with its front face. Openings keep the USB-C
 port usable (power / flashing) with a normal cable, plus the UART / I2C
 connectors, the BOOT / RESET / PWR buttons, the TF card slot and the
 volume trimmer.
@@ -12,11 +12,11 @@ Coordinates follow Waveshare's 3D model (esp32-s3-touch-lcd-2_8.stp),
 measured with OpenCascade: X across the short side, Y along the long side
 (USB-C at -Y), Z towards the viewer (glass front face at Z = +0.70).
 
-Usage:
-    uv run --with cadquery hardware/case/case.py   # or: mise run case
-writes case.stl and case.step next to this file.
+Typical usage:
 
-SPDX-License-Identifier: Apache-2.0
+    mise run case
+
+This writes case.stl and case.step next to this file.
 """
 
 from pathlib import Path
@@ -78,6 +78,18 @@ inner_y_min = GLASS_Y[0] - CLEARANCE
 
 
 def rounded_box(w, l, h, r, z0):
+    """Builds a box centered on the glass, with rounded vertical edges.
+
+    Args:
+        w: Width along X in mm.
+        l: Length along Y in mm.
+        h: Height along Z in mm.
+        r: Radius of the vertical edges in mm.
+        z0: Z of the bottom face in mm.
+
+    Returns:
+        A cq.Workplane holding the box.
+    """
     return (
         cq.Workplane("XY", origin=(cx, cy, z0))
         .rect(w, l)
@@ -88,7 +100,18 @@ def rounded_box(w, l, h, r, z0):
 
 
 def wall_slot_y(x, z, w, h, r):
-    """Opening through the -Y wall (USB side)."""
+    """Builds a rounded opening through the -Y wall (USB side).
+
+    Args:
+        x: X of the opening center in mm.
+        z: Z of the opening center in mm.
+        w: Width along X in mm.
+        h: Height along Z in mm.
+        r: Corner radius in mm.
+
+    Returns:
+        A cq.Workplane holding the solid to cut away.
+    """
     depth = WALL + CLEARANCE + 4
     y_mid = inner_y_min - WALL / 2
     return (
@@ -101,7 +124,18 @@ def wall_slot_y(x, z, w, h, r):
 
 
 def wall_slot_x(y, z, w, h, r):
-    """Opening through the +X wall (buttons / TF card side)."""
+    """Builds a rounded opening through the +X wall (buttons / TF card side).
+
+    Args:
+        y: Y of the opening center in mm.
+        z: Z of the opening center in mm.
+        w: Width along Y in mm.
+        h: Height along Z in mm.
+        r: Corner radius in mm.
+
+    Returns:
+        A cq.Workplane holding the solid to cut away.
+    """
     depth = WALL + CLEARANCE + 4
     x_mid = cx + inner_x + WALL / 2
     return (
@@ -114,6 +148,11 @@ def wall_slot_x(y, z, w, h, r):
 
 
 def build():
+    """Builds the case from the parameters at the top of this file.
+
+    Returns:
+        A cq.Workplane holding the finished case solid.
+    """
     case = rounded_box(out_w, out_l, height, CORNER_R + CLEARANCE + WALL, bottom_z)
     cavity = rounded_box(in_w, in_l, height, CORNER_R + CLEARANCE, BACK_Z)
     case = case.cut(cavity)

@@ -190,3 +190,10 @@ The generated fonts are derived from Noto Sans JP and are distributed under the 
    - [x] Check the display rotation and touch mapping on the board (V2).
    - [ ] Tune the flick threshold with real fingers.
 3. **Possible later work:** Zephyr `native_sim` (Linux or Docker only, not native macOS), other MCUs, kana-to-kanji conversion.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE), except for the following:
+
+- **Generated fonts:** `fonts/font_kana_*.c` are derived from Noto Sans JP and are under the SIL Open Font License 1.1 ([fonts/LICENSE-NotoSansJP-OFL.txt](fonts/LICENSE-NotoSansJP-OFL.txt)).
+- **Fetched at build time, not included in this repository:** LVGL (MIT) and Zephyr (Apache-2.0).

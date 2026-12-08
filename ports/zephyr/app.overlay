@@ -1,4 +1,8 @@
-/* タッチ (CST328 / CST3530) を LVGL のポインタ入力にする */
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/* Use the touch controller (CST328 / CST3530) as the LVGL pointer input */
 / {
 	lvgl_pointer {
 		compatible = "zephyr,lvgl-pointer-input";

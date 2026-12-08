@@ -1,3 +1,7 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #include "headless.h"
 
 #include <stdio.h>
@@ -24,6 +28,7 @@ static uint32_t tick_cb(void)
     return now_ms;
 }
 
+/** LVGL flush callback: copies the rendered area into the framebuffer. */
 static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *px)
 {
     uint16_t *src = (uint16_t *)px;
@@ -35,6 +40,7 @@ static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *px)
     lv_display_flush_ready(d);
 }
 
+/** LVGL input callback: reports the fake pointer. */
 static void read_cb(lv_indev_t *i, lv_indev_data_t *data)
 {
     (void)i;
@@ -95,6 +101,14 @@ void hl_run(uint32_t ms)
     }
 }
 
+/**
+ * @brief Searches a widget tree for a label with the given text.
+ *
+ * @param obj  Root of the search.
+ * @param text Exact label text.
+ *
+ * @return The first matching label, or NULL.
+ */
 static lv_obj_t *find_label(lv_obj_t *obj, const char *text)
 {
     if (lv_obj_check_type(obj, &lv_label_class) && strcmp(lv_label_get_text(obj), text) == 0) {
@@ -134,7 +148,7 @@ void hl_press(lv_point_t p)
 
 void hl_move_by(int dx, int dy)
 {
-    /* 何段階かに分けて動かす（実際の指の動きに近づける） */
+    /* Move in several steps, like a real finger */
     lv_point_t s = ptr;
     for (int k = 1; k <= move_steps; k++) {
         ptr.x = s.x + dx * k / move_steps;

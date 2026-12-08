@@ -1,5 +1,14 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /**
- * flick_ui: LVGL によるフリックキーボード UI（LVGL 以外に依存しない）
+ * @file
+ * @brief Flick keyboard UI built on LVGL.
+ *
+ * Depends only on LVGL and flick_core. The UI fills a parent object with a
+ * text area and a keyboard. Layout (A/B) and input mode (kana, numeric,
+ * QWERTY) can be switched at runtime from on-screen keys or from this API.
  */
 #ifndef FLICK_UI_H
 #define FLICK_UI_H
@@ -10,43 +19,90 @@
 extern "C" {
 #endif
 
-/** 画面配置 */
+/** Screen layout. */
 typedef enum {
-    FLICK_LAYOUT_A = 0, /**< テキスト上 / キーボード下 */
-    FLICK_LAYOUT_B,     /**< テキスト左 / キーボード右 */
+    FLICK_LAYOUT_A = 0, /**< Text area on top, keyboard at the bottom. */
+    FLICK_LAYOUT_B,     /**< Text area on the left, keyboard on the right. */
 } flick_layout_t;
 
-/** 入力モード */
+/** Input mode. */
 typedef enum {
-    FLICK_MODE_KANA = 0, /**< かなフリック */
-    FLICK_MODE_NUM,      /**< C: 数字テンキー */
-    FLICK_MODE_QWERTY,   /**< D: QWERTY（常に配置 A で表示） */
+    FLICK_MODE_KANA = 0, /**< Kana flick keyboard. */
+    FLICK_MODE_NUM,      /**< C: numeric keypad. */
+    FLICK_MODE_QWERTY,   /**< D: QWERTY, always shown in layout A. */
     FLICK_MODE_COUNT
 } flick_mode_t;
 
+/** Settings for flick_ui_create(). */
 typedef struct {
-    const lv_font_t *font;       /**< キー・テキスト用（かなを含む） */
-    const lv_font_t *font_big;   /**< フリックガイド用 */
-    const lv_font_t *font_small; /**< 幅が足りないキーラベル用（NULL 可） */
-    flick_layout_t layout;
-    flick_mode_t mode;
-    int threshold;               /**< フリック判定距離 [px] */
+    const lv_font_t *font;       /**< Keys and text; must contain kana. */
+    const lv_font_t *font_big;   /**< Flick guide. */
+    const lv_font_t *font_small; /**< Key labels that do not fit; may be NULL. */
+    flick_layout_t layout;       /**< Initial layout. */
+    flick_mode_t mode;           /**< Initial input mode. */
+    int threshold;               /**< Flick distance threshold in pixels; 0 uses 15. */
 } flick_ui_config_t;
 
-/** parent（通常はスクリーン）全体を使って UI を構築する */
+/**
+ * @brief Builds the UI inside a parent object.
+ *
+ * Only one instance is supported.
+ *
+ * @param parent Object to fill, usually the active screen.
+ * @param cfg    Fonts and initial settings. Copied; the fonts must stay valid.
+ */
 void flick_ui_create(lv_obj_t *parent, const flick_ui_config_t *cfg);
 
-/** 利用者が選んだ配置（QWERTY 中も保持され、他モードに戻ると復帰する） */
+/**
+ * @brief Sets the layout chosen by the user and rebuilds the keyboard.
+ *
+ * In QWERTY mode the keyboard stays in layout A; the chosen layout is used
+ * again after switching to another mode.
+ *
+ * @param layout Layout to use.
+ */
 void flick_ui_set_layout(flick_layout_t layout);
+
+/**
+ * @brief Returns the layout chosen by the user.
+ *
+ * @return The chosen layout, which may differ from the one shown in QWERTY mode.
+ */
 flick_layout_t flick_ui_get_layout(void);
-/** 実際に表示中の配置（QWERTY なら常に A） */
+
+/**
+ * @brief Returns the layout actually shown.
+ *
+ * @return FLICK_LAYOUT_A in QWERTY mode, otherwise the chosen layout.
+ */
 flick_layout_t flick_ui_get_effective_layout(void);
 
+/**
+ * @brief Switches the input mode and rebuilds the keyboard.
+ *
+ * @param mode Input mode to use. Shift is released.
+ */
 void flick_ui_set_mode(flick_mode_t mode);
+
+/**
+ * @brief Returns the current input mode.
+ *
+ * @return The current input mode.
+ */
 flick_mode_t flick_ui_get_mode(void);
 
+/**
+ * @brief Sets the flick distance threshold.
+ *
+ * @param px Minimum movement in pixels for a flick; shorter moves are taps.
+ */
 void flick_ui_set_threshold(int px);
 
+/**
+ * @brief Returns the text area that receives the input.
+ *
+ * @return The LVGL text area object.
+ */
 lv_obj_t *flick_ui_get_textarea(void);
 
 #ifdef __cplusplus

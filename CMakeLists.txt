@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+
 cmake_minimum_required(VERSION 3.20)
 project(zephyr_lcd_touch_key_sample C)
 
@@ -5,7 +7,7 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# ---- ① コア（LVGL・OS 非依存） ----
+# ---- (1) Core: no dependency on LVGL or any OS ----
 add_library(flick_core STATIC lib/flick_core/src/flick_core.c)
 target_include_directories(flick_core PUBLIC lib/flick_core/include)
 target_compile_options(flick_core PRIVATE -Wall -Wextra)
@@ -15,14 +17,14 @@ add_executable(test_core tests/test_core.c)
 target_link_libraries(test_core PRIVATE flick_core)
 add_test(NAME core COMMAND test_core)
 
-# ---- ② UI + ③ SDL ポート ----
+# ---- (2) UI + (3) SDL port ----
 option(FLICK_BUILD_SIM "Build the SDL simulator" ON)
 if(FLICK_BUILD_SIM)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
 
     include(FetchContent)
-    # Zephyr の LVGL モジュールと同じ版にそろえる
+    # Same LVGL version as the Zephyr module
     set(LV_BUILD_CONF_PATH ${CMAKE_CURRENT_SOURCE_DIR}/include/lv_conf.h CACHE PATH "" FORCE)
     set(CONFIG_LV_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
     set(CONFIG_LV_BUILD_DEMOS OFF CACHE BOOL "" FORCE)
@@ -45,17 +47,17 @@ if(FLICK_BUILD_SIM)
     add_executable(flick_sim ports/sdl_sim/main.c)
     target_link_libraries(flick_sim PRIVATE flick_ui flick_fonts lvgl PkgConfig::SDL2)
 
-    # ヘッドレス実行ハーネス（メモリ上のディスプレイ + 疑似タッチ）
+    # Headless harness (in-memory display + fake pointer)
     add_library(headless STATIC tests/headless.c)
     target_include_directories(headless PUBLIC tests)
     target_link_libraries(headless PUBLIC flick_ui flick_fonts lvgl PkgConfig::SDL2)
 
-    # UI テスト（疑似タッチでフリック操作を検証）
+    # UI test (drives flicks through the fake pointer)
     add_executable(test_ui tests/test_ui.c)
     target_link_libraries(test_ui PRIVATE headless)
     add_test(NAME ui COMMAND test_ui)
 
-    # README 用デモ GIF のフレーム書き出し（mise run demo）
+    # Frame writer for the README demo GIF (mise run demo)
     add_executable(demo_gif tools/demo/demo_gif.c)
     target_link_libraries(demo_gif PRIVATE headless)
 endif()
