@@ -1,3 +1,7 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /**
  * Records the README demo: plays a scripted session headlessly and writes
  * numbered PPM frames at 20 fps (ffmpeg turns them into a GIF; see
@@ -15,6 +19,7 @@ static const char *out_dir;
 static int frame_no;
 static uint32_t next_frame_ms;
 
+/** Writes the current screen as the next PPM frame, marking the finger. */
 static void write_frame(void)
 {
     char path[512];
@@ -49,6 +54,12 @@ static void write_frame(void)
     fclose(f);
 }
 
+/**
+ * Harness hook: writes a frame every FRAME_MS milliseconds.
+ *
+ * Args:
+ *   now_ms: Current fake time in milliseconds.
+ */
 static void frame_hook(uint32_t now_ms)
 {
     if (now_ms >= next_frame_ms) {

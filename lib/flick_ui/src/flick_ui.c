@@ -1,3 +1,7 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 #include "flick_ui.h"
 
 #include "flick_core.h"
@@ -116,7 +120,16 @@ static struct {
 
 /* ---------- Text handling ---------- */
 
-/** Convert one character for the current mode (kana -> katakana, letters -> uppercase) */
+/**
+ * Converts one character for the current mode.
+ *
+ * Applies hiragana -> katakana in kana mode and lowercase -> uppercase in
+ * QWERTY mode while shift is active.
+ *
+ * Args:
+ *   in: UTF-8 string whose first character is converted.
+ *   out: Receives the converted character, NUL-terminated.
+ */
 static void to_output(const char *in, char out[5])
 {
     size_t len;
@@ -129,6 +142,12 @@ static void to_output(const char *in, char out[5])
     utf8_encode(cp, out);
 }
 
+/**
+ * Inserts one character at the cursor, converted for the current mode.
+ *
+ * Args:
+ *   str: UTF-8 string whose first character is inserted.
+ */
 static void insert_char(const char *str)
 {
     char buf[5];
@@ -136,6 +155,12 @@ static void insert_char(const char *str)
     lv_textarea_add_text(s.ta, buf);
 }
 
+/**
+ * Applies the ゛゜小 key to the character before the cursor.
+ *
+ * Does nothing at the start of the text or when the character has no other
+ * form.
+ */
 static void apply_modifier(void)
 {
     uint32_t pos = lv_textarea_get_cursor_pos(s.ta);
@@ -177,6 +202,12 @@ static void guide_create(void)
     }
 }
 
+/**
+ * Highlights one cell of the flick guide.
+ *
+ * Args:
+ *   dir: Direction to highlight, or FLICK_DIR_COUNT for none.
+ */
 static void guide_highlight(flick_dir_t dir)
 {
     for (int d = 0; d < FLICK_DIR_COUNT; d++) {
@@ -186,6 +217,16 @@ static void guide_highlight(flick_dir_t dir)
     }
 }
 
+/**
+ * Shows the 3x3 flick guide for a pressed key.
+ *
+ * The guide is centered on the key (above it in QWERTY mode) and kept on
+ * screen. Unassigned directions are hidden.
+ *
+ * Args:
+ *   key: The pressed key button.
+ *   fk: Outputs of the key.
+ */
 static void guide_show(lv_obj_t *key, const flick_key_t *fk)
 {
     int32_t cell = lv_font_get_line_height(s.font_big) + 10;
@@ -248,11 +289,29 @@ static void request_rebuild(void)
     lv_async_call(rebuild_async, NULL);
 }
 
+/**
+ * Returns whether a key repeats while held (backspace and cursor keys).
+ *
+ * Args:
+ *   t: Key type.
+ *
+ * Returns:
+ *   True for keys that act on press and repeat on long press.
+ */
 static bool is_repeat_key(key_type_t t)
 {
     return t == K_BS || t == K_LEFT || t == K_RIGHT;
 }
 
+/**
+ * Runs the action of a function key.
+ *
+ * Keys that change the keyboard (layout, mode, kana, shift) rebuild it
+ * asynchronously, because the handler runs on the button being deleted.
+ *
+ * Args:
+ *   k: Definition of the pressed key.
+ */
 static void do_action(const key_def_t *k)
 {
     switch (k->type) {
@@ -300,6 +359,16 @@ static void do_action(const key_def_t *k)
     }
 }
 
+/**
+ * Handles LVGL events for every key.
+ *
+ * Character keys track the pointer from PRESSED to RELEASED and insert the
+ * output for the detected direction. Repeat keys act on PRESSED and
+ * LONG_PRESSED_REPEAT; other function keys act on CLICKED.
+ *
+ * Args:
+ *   e: LVGL event; its user data is the key_def_t of the key.
+ */
 static void key_event_cb(lv_event_t *e)
 {
     lv_event_code_t code = lv_event_get_code(e);
@@ -357,6 +426,17 @@ static void key_event_cb(lv_event_t *e)
     }
 }
 
+/**
+ * Returns the label shown on a key.
+ *
+ * Args:
+ *   k: Key definition.
+ *   buf: Scratch buffer for a converted character label.
+ *
+ * Returns:
+ *   The label text: the explicit label, the converted center output of a
+ *   character key, or a state-dependent label for toggle keys.
+ */
 static const char *key_label(const key_def_t *k, char buf[5])
 {
     if (k->label) {
@@ -375,6 +455,16 @@ static const char *key_label(const key_def_t *k, char buf[5])
     }
 }
 
+/**
+ * Returns the background color of a key.
+ *
+ * Args:
+ *   k: Key definition.
+ *
+ * Returns:
+ *   White for character keys, blue shades for an active shift key, and grey
+ *   for other function keys.
+ */
 static lv_color_t key_color(const key_def_t *k)
 {
     if (k->type == K_CHAR) {
@@ -389,6 +479,12 @@ static lv_color_t key_color(const key_def_t *k)
     return lv_color_hex(0xB8C0CC);
 }
 
+/**
+ * Creates the key buttons for the current mode inside the keyboard area.
+ *
+ * Each row is split by the relative key widths. Labels that do not fit use
+ * the small font.
+ */
 static void build_keyboard(void)
 {
     lv_obj_clean(s.kb);
@@ -454,6 +550,10 @@ flick_layout_t flick_ui_get_effective_layout(void)
     return s.mode == FLICK_MODE_QWERTY ? FLICK_LAYOUT_A : s.layout;
 }
 
+/**
+ * Positions the text area and keyboard for the effective layout, then
+ * rebuilds the keyboard.
+ */
 static void apply_layout(void)
 {
     int32_t W = lv_obj_get_width(s.root);

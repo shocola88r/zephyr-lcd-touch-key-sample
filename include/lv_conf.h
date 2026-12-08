@@ -1,3 +1,7 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /**
  * LVGL configuration for the SDL simulator.
  * Anything not set here uses the defaults in lv_conf_internal.h.

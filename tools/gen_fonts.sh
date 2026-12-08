@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
 # Generate kana/symbol subset fonts with lv_font_conv
 set -eu
 cd "$(dirname "$0")/.."

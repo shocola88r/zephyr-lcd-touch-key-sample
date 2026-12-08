@@ -1,3 +1,7 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /**
  * Port layer for the SDL simulator
  *   ./build/flick_sim [--layout A|B] [--mode kana|num|qwerty] [--threshold N] [--zoom N]
@@ -20,6 +24,7 @@ LV_FONT_DECLARE(font_kana_28);
 static lv_display_t *g_disp;
 static int g_threshold;
 
+/** Shows the current threshold in the window title and on stdout. */
 static void update_title(void)
 {
     char title[96];
@@ -28,6 +33,14 @@ static void update_title(void)
     printf("threshold = %d px\n", g_threshold);
 }
 
+/**
+ * Changes the flick threshold from the PC keyboard.
+ *
+ * '+' / '=' / ';' / Up increase it and '-' / Down decrease it, within 3-60 px.
+ *
+ * Args:
+ *   e: LVGL key event.
+ */
 static void key_cb(lv_event_t *e)
 {
     uint32_t key = lv_event_get_key(e);

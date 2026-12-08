@@ -1,5 +1,13 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /**
- * flick_core: flick input logic (plain C99, no dependency on LVGL or any OS)
+ * @file
+ * Flick input logic: key tables, direction detection and kana conversion.
+ *
+ * Plain C99 with no dependency on LVGL or any OS, so it can be unit tested on
+ * the host and reused on any MCU. All text is UTF-8.
  */
 #ifndef FLICK_CORE_H
 #define FLICK_CORE_H
@@ -11,18 +19,19 @@
 extern "C" {
 #endif
 
-/** Flick direction. Also used as a table index. */
+/** Flick direction. Also used as the index into flick_key_t::out. */
 typedef enum {
-    FLICK_C = 0, /**< tap (center) */
-    FLICK_L,
-    FLICK_U,
-    FLICK_R,
-    FLICK_D,
+    FLICK_C = 0, /**< Tap (center). */
+    FLICK_L,     /**< Left. */
+    FLICK_U,     /**< Up. */
+    FLICK_R,     /**< Right. */
+    FLICK_D,     /**< Down. */
     FLICK_DIR_COUNT
 } flick_dir_t;
 
-/** One flick key: the output per direction (UTF-8, NULL = unassigned) */
+/** One flick key: the character produced for each direction. */
 typedef struct {
+    /** UTF-8 output per flick_dir_t; NULL means the direction is unassigned. */
     const char *out[FLICK_DIR_COUNT];
 } flick_key_t;
 
@@ -32,40 +41,102 @@ enum {
     FLICK_QWERTY_KEY_COUNT = 27,
 };
 
-/** Kana: あかさたなはまやらわ + 、。 */
+/** Kana keys: あかさたなはまやらわ and 、。 */
 extern const flick_key_t flick_kana_keys[FLICK_KANA_KEY_COUNT];
 
-/** Numeric: 1-9, 0, ()[], .,: (0 and the symbol keys give symbols when flicked) */
+/** Numeric keys: 1-9, 0, ()[] and .,: (0 and the symbol keys give symbols when flicked). */
 extern const flick_key_t flick_num_keys[FLICK_NUM_KEY_COUNT];
 enum { FLICK_NUM_0 = 9, FLICK_NUM_PAREN = 10, FLICK_NUM_PUNCT = 11 };
 
-/** QWERTY: "qwertyuiopasdfghjklzxcvbnm" + a punctuation key. Flick up on the top row for digits. */
+/** QWERTY keys in "qwertyuiopasdfghjklzxcvbnm" order plus a punctuation key.
+ *  Flicking up on the top row gives the digits 1-0. */
 extern const flick_key_t flick_qwerty_keys[FLICK_QWERTY_KEY_COUNT];
 enum { FLICK_QWERTY_PUNCT = 26 };
 
-/** ASCII lowercase -> uppercase (anything else is returned unchanged) */
-uint32_t ascii_to_upper(uint32_t cp);
-
 /**
- * Detect the direction from the movement since the press.
- * Returns FLICK_C when the distance is below threshold.
- * Screen coordinates (y grows downwards).
+ * Detects the flick direction from the movement since the press.
+ *
+ * Args:
+ *   dx: Horizontal movement in pixels (positive is right).
+ *   dy: Vertical movement in pixels (positive is down).
+ *   threshold: Minimum distance in pixels to count as a flick.
+ *
+ * Returns:
+ *   FLICK_C if the distance is below threshold, otherwise the direction of
+ *   the larger component.
  */
 flick_dir_t flick_detect(int dx, int dy, int threshold);
 
-/** ゛゜小 key: the next form (か→が→か, は→ば→ぱ→は, つ→っ→づ→つ, ...), or 0 if none */
+/**
+ * Returns the next form for the ゛゜小 key.
+ *
+ * Cycles through the dakuten, handakuten and small forms, for example
+ * か→が→か, は→ば→ぱ→は and つ→っ→づ→つ. Works for hiragana and katakana.
+ *
+ * Args:
+ *   cp: Code point of the character before the cursor.
+ *
+ * Returns:
+ *   The next code point in the cycle, or 0 if cp has no other form.
+ */
 uint32_t kana_cycle(uint32_t cp);
 
-/** Hiragana -> katakana (anything else is returned unchanged) */
+/**
+ * Converts hiragana to katakana.
+ *
+ * Args:
+ *   cp: Code point to convert.
+ *
+ * Returns:
+ *   The katakana code point, or cp unchanged if it is not hiragana.
+ */
 uint32_t kana_to_katakana(uint32_t cp);
 
-/** Decode one UTF-8 character; *len gets its byte length (an invalid byte counts as 1 byte, U+FFFD) */
+/**
+ * Converts an ASCII lowercase letter to uppercase.
+ *
+ * Args:
+ *   cp: Code point to convert.
+ *
+ * Returns:
+ *   The uppercase letter, or cp unchanged if it is not 'a'-'z'.
+ */
+uint32_t ascii_to_upper(uint32_t cp);
+
+/**
+ * Decodes one UTF-8 character.
+ *
+ * Args:
+ *   s: Pointer to the first byte of the character.
+ *   len: Receives the number of bytes consumed. An invalid byte counts as 1.
+ *
+ * Returns:
+ *   The code point, or U+FFFD for an invalid sequence.
+ */
 uint32_t utf8_decode(const char *s, size_t *len);
 
-/** UTF-8 encode into out (at least 5 bytes, NUL-terminated). Returns the byte count. */
+/**
+ * Encodes one code point as UTF-8.
+ *
+ * Args:
+ *   cp: Code point to encode.
+ *   out: Buffer of at least 5 bytes. The result is NUL-terminated.
+ *
+ * Returns:
+ *   The number of bytes written, excluding the NUL.
+ */
 size_t utf8_encode(uint32_t cp, char out[5]);
 
-/** Byte offset of character char_index in s (strlen if past the end) */
+/**
+ * Finds the byte offset of a character in a UTF-8 string.
+ *
+ * Args:
+ *   s: NUL-terminated UTF-8 string.
+ *   char_index: Index of the character, counted in characters.
+ *
+ * Returns:
+ *   The byte offset, or strlen(s) if char_index is past the end.
+ */
 size_t utf8_offset(const char *s, size_t char_index);
 
 #ifdef __cplusplus

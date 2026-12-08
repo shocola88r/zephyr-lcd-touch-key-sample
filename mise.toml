@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+
 [tools]
 cmake = "3.31"
 ninja = "1.12"

@@ -1,3 +1,7 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /**
  * Headless UI test: feeds taps and flicks through a fake pointer on an
  * in-memory display and checks the text area.
@@ -11,6 +15,13 @@
 static int failures;
 static const char *shot_dir;
 
+/**
+ * Checks the text area contents and records a failure if they differ.
+ *
+ * Args:
+ *   expected: Expected UTF-8 text.
+ *   line: Source line for the error message.
+ */
 static void expect_text(const char *expected, int line)
 {
     const char *got = hl_text();
@@ -21,6 +32,12 @@ static void expect_text(const char *expected, int line)
 }
 #define EXPECT(s) expect_text((s), __LINE__)
 
+/**
+ * Saves a screenshot when an output directory was given.
+ *
+ * Args:
+ *   name: File name without extension.
+ */
 static void save_bmp(const char *name)
 {
     if (!shot_dir) {

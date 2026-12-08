@@ -1,3 +1,7 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /**
  * Zephyr port: Waveshare ESP32-S3-Touch-LCD-2.8
  * The display and touch are set up by Zephyr's LVGL module and the devicetree.

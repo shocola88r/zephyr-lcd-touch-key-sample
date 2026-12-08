@@ -56,6 +56,19 @@ struct cst3xx_data {
 
 /* ---------- I2C (register addresses are big endian) ---------- */
 
+/**
+ * Reads from a register of the detected chip.
+ *
+ * Args:
+ *   dev: Touch device.
+ *   reg: Register address.
+ *   reg_len: Address length in bytes (2 for CST328, 4 for CST3530).
+ *   buf: Receives the data.
+ *   len: Number of bytes to read.
+ *
+ * Returns:
+ *   0 on success, or a negative errno from the I2C transfer.
+ */
 static int read_reg(const struct device *dev, uint32_t reg, size_t reg_len, uint8_t *buf, size_t len)
 {
     const struct cst3xx_config *cfg = dev->config;
@@ -68,6 +81,20 @@ static int read_reg(const struct device *dev, uint32_t reg, size_t reg_len, uint
     return i2c_write_read(cfg->bus.bus, data->addr, r, reg_len, buf, len);
 }
 
+/**
+ * Writes to a register of the detected chip.
+ *
+ * Args:
+ *   dev: Touch device.
+ *   reg: Register address.
+ *   reg_len: Address length in bytes (2 for CST328, 4 for CST3530).
+ *   val: Data to write; may be NULL when len is 0.
+ *   len: Number of data bytes.
+ *
+ * Returns:
+ *   0 on success, -EINVAL if the frame is too long, or a negative errno
+ *   from the I2C transfer.
+ */
 static int write_reg(const struct device *dev, uint32_t reg, size_t reg_len, const uint8_t *val, size_t len)
 {
     const struct cst3xx_config *cfg = dev->config;
@@ -88,6 +115,18 @@ static int write_reg(const struct device *dev, uint32_t reg, size_t reg_len, con
 
 /* ---------- Reading coordinates ---------- */
 
+/**
+ * Reads the first touch point from a CST328.
+ *
+ * Args:
+ *   dev: Touch device.
+ *   touched: Receives whether a finger is down.
+ *   x: Receives the native X coordinate when touched.
+ *   y: Receives the native Y coordinate when touched.
+ *
+ * Returns:
+ *   0 on success, or a negative errno.
+ */
 static int cst328_read(const struct device *dev, bool *touched, uint16_t *x, uint16_t *y)
 {
     static const uint8_t zero = 0;
@@ -114,6 +153,18 @@ static int cst328_read(const struct device *dev, bool *touched, uint16_t *x, uin
     return write_reg(dev, CST328_REG_POINT_NUM, 2, &zero, 1);
 }
 
+/**
+ * Reads the first touch point from a CST3530.
+ *
+ * Args:
+ *   dev: Touch device.
+ *   touched: Receives whether a finger is down.
+ *   x: Receives the native X coordinate when touched.
+ *   y: Receives the native Y coordinate when touched.
+ *
+ * Returns:
+ *   0 on success, or a negative errno.
+ */
 static int cst3530_read(const struct device *dev, bool *touched, uint16_t *x, uint16_t *y)
 {
     uint8_t b[9];
@@ -132,6 +183,14 @@ static int cst3530_read(const struct device *dev, bool *touched, uint16_t *x, ui
     return write_reg(dev, CST3530_REG_END_READ, 4, NULL, 0);
 }
 
+/**
+ * Reads the controller and reports touch events.
+ *
+ * Runs on the system workqueue, triggered by the interrupt or by polling.
+ *
+ * Args:
+ *   work: The delayable work item embedded in cst3xx_data.
+ */
 static void cst3xx_work_handler(struct k_work *work)
 {
     struct k_work_delayable *dwork = k_work_delayable_from_work(work);
@@ -168,6 +227,14 @@ static void cst3xx_work_handler(struct k_work *work)
     }
 }
 
+/**
+ * Schedules a read when the interrupt line becomes active.
+ *
+ * Args:
+ *   port: GPIO port (unused).
+ *   cb: Callback embedded in cst3xx_data.
+ *   pins: Triggered pins (unused).
+ */
 static void cst3xx_isr(const struct device *port, struct gpio_callback *cb, uint32_t pins)
 {
     ARG_UNUSED(port);
@@ -179,6 +246,18 @@ static void cst3xx_isr(const struct device *port, struct gpio_callback *cb, uint
 
 /* ---------- Initialization ---------- */
 
+/**
+ * Detects which controller is fitted.
+ *
+ * Tries CST328 at 0x1A first, then CST3530 at 0x58, and sets data->chip and
+ * data->addr to the one that answers.
+ *
+ * Args:
+ *   dev: Touch device.
+ *
+ * Returns:
+ *   0 if a chip was found, otherwise -ENODEV.
+ */
 static int cst3xx_detect(const struct device *dev)
 {
     struct cst3xx_data *data = dev->data;
@@ -205,6 +284,15 @@ static int cst3xx_detect(const struct device *dev)
     return -ENODEV;
 }
 
+/**
+ * Resets the controller, detects the chip and starts interrupts or polling.
+ *
+ * Args:
+ *   dev: Touch device.
+ *
+ * Returns:
+ *   0 on success, or a negative errno.
+ */
 static int cst3xx_init(const struct device *dev)
 {
     const struct cst3xx_config *cfg = dev->config;
