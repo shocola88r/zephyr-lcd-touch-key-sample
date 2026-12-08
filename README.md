@@ -1,5 +1,7 @@
 # zephyr-lcd-touch-key-sample
 
+[![CI](https://github.com/shocola88r/zephyr-lcd-touch-key-sample/actions/workflows/ci.yml/badge.svg)](https://github.com/shocola88r/zephyr-lcd-touch-key-sample/actions/workflows/ci.yml)
+
 A Japanese flick-input keyboard sample built with [LVGL](https://lvgl.io/).
 
 - **Target hardware:** Waveshare ESP32-S3-Touch-LCD-2.8 in landscape (320×240, ST7789 display, CST328 capacitive touch).
