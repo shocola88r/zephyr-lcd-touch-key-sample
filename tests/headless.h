@@ -77,7 +77,9 @@ void hl_press(lv_point_t p);
  */
 void hl_move_by(int dx, int dy);
 
-/** Releases the pointer and waits for the hold time. */
+/**
+ * @brief Releases the pointer and waits for the hold time.
+ */
 void hl_release(void);
 
 /**

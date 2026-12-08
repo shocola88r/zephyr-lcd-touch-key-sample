@@ -48,8 +48,11 @@ extern const flick_key_t flick_kana_keys[FLICK_KANA_KEY_COUNT];
 extern const flick_key_t flick_num_keys[FLICK_NUM_KEY_COUNT];
 enum { FLICK_NUM_0 = 9, FLICK_NUM_PAREN = 10, FLICK_NUM_PUNCT = 11 };
 
-/** QWERTY keys in "qwertyuiopasdfghjklzxcvbnm" order plus a punctuation key.
- *  Flicking up on the top row gives the digits 1-0. */
+/**
+ * @brief QWERTY keys in "qwertyuiopasdfghjklzxcvbnm" order plus a punctuation key.
+ *
+ * Flicking up on the top row gives the digits 1-0.
+ */
 extern const flick_key_t flick_qwerty_keys[FLICK_QWERTY_KEY_COUNT];
 enum { FLICK_QWERTY_PUNCT = 26 };
 
