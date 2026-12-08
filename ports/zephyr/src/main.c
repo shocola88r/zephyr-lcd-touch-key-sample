@@ -3,7 +3,7 @@
  */
 
 /**
- * Zephyr port: Waveshare ESP32-S3-Touch-LCD-2.8
+ * @brief Zephyr port: Waveshare ESP32-S3-Touch-LCD-2.8
  * The display and touch are set up by Zephyr's LVGL module and the devicetree.
  */
 #include "flick_ui.h"

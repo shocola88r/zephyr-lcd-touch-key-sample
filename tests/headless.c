@@ -102,14 +102,12 @@ void hl_run(uint32_t ms)
 }
 
 /**
- * Searches a widget tree for a label with the given text.
+ * @brief Searches a widget tree for a label with the given text.
  *
- * Args:
- *   obj: Root of the search.
- *   text: Exact label text.
+ * @param obj  Root of the search.
+ * @param text Exact label text.
  *
- * Returns:
- *   The first matching label, or NULL.
+ * @return The first matching label, or NULL.
  */
 static lv_obj_t *find_label(lv_obj_t *obj, const char *text)
 {

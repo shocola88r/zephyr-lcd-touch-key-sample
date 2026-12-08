@@ -4,7 +4,7 @@
 
 /**
  * @file
- * Flick input logic: key tables, direction detection and kana conversion.
+ * @brief Flick input logic: key tables, direction detection and kana conversion.
  *
  * Plain C99 with no dependency on LVGL or any OS, so it can be unit tested on
  * the host and reused on any MCU. All text is UTF-8.
@@ -54,88 +54,74 @@ extern const flick_key_t flick_qwerty_keys[FLICK_QWERTY_KEY_COUNT];
 enum { FLICK_QWERTY_PUNCT = 26 };
 
 /**
- * Detects the flick direction from the movement since the press.
+ * @brief Detects the flick direction from the movement since the press.
  *
- * Args:
- *   dx: Horizontal movement in pixels (positive is right).
- *   dy: Vertical movement in pixels (positive is down).
- *   threshold: Minimum distance in pixels to count as a flick.
+ * @param dx        Horizontal movement in pixels (positive is right).
+ * @param dy        Vertical movement in pixels (positive is down).
+ * @param threshold Minimum distance in pixels to count as a flick.
  *
- * Returns:
- *   FLICK_C if the distance is below threshold, otherwise the direction of
- *   the larger component.
+ * @return FLICK_C if the distance is below threshold, otherwise the direction of
+ *         the larger component.
  */
 flick_dir_t flick_detect(int dx, int dy, int threshold);
 
 /**
- * Returns the next form for the ゛゜小 key.
+ * @brief Returns the next form for the ゛゜小 key.
  *
  * Cycles through the dakuten, handakuten and small forms, for example
  * か→が→か, は→ば→ぱ→は and つ→っ→づ→つ. Works for hiragana and katakana.
  *
- * Args:
- *   cp: Code point of the character before the cursor.
+ * @param cp Code point of the character before the cursor.
  *
- * Returns:
- *   The next code point in the cycle, or 0 if cp has no other form.
+ * @return The next code point in the cycle, or 0 if cp has no other form.
  */
 uint32_t kana_cycle(uint32_t cp);
 
 /**
- * Converts hiragana to katakana.
+ * @brief Converts hiragana to katakana.
  *
- * Args:
- *   cp: Code point to convert.
+ * @param cp Code point to convert.
  *
- * Returns:
- *   The katakana code point, or cp unchanged if it is not hiragana.
+ * @return The katakana code point, or cp unchanged if it is not hiragana.
  */
 uint32_t kana_to_katakana(uint32_t cp);
 
 /**
- * Converts an ASCII lowercase letter to uppercase.
+ * @brief Converts an ASCII lowercase letter to uppercase.
  *
- * Args:
- *   cp: Code point to convert.
+ * @param cp Code point to convert.
  *
- * Returns:
- *   The uppercase letter, or cp unchanged if it is not 'a'-'z'.
+ * @return The uppercase letter, or cp unchanged if it is not 'a'-'z'.
  */
 uint32_t ascii_to_upper(uint32_t cp);
 
 /**
- * Decodes one UTF-8 character.
+ * @brief Decodes one UTF-8 character.
  *
- * Args:
- *   s: Pointer to the first byte of the character.
- *   len: Receives the number of bytes consumed. An invalid byte counts as 1.
+ * @param s        Pointer to the first byte of the character.
+ * @param[out] len Receives the number of bytes consumed. An invalid byte counts as 1.
  *
- * Returns:
- *   The code point, or U+FFFD for an invalid sequence.
+ * @return The code point, or U+FFFD for an invalid sequence.
  */
 uint32_t utf8_decode(const char *s, size_t *len);
 
 /**
- * Encodes one code point as UTF-8.
+ * @brief Encodes one code point as UTF-8.
  *
- * Args:
- *   cp: Code point to encode.
- *   out: Buffer of at least 5 bytes. The result is NUL-terminated.
+ * @param cp  Code point to encode.
+ * @param out Buffer of at least 5 bytes. The result is NUL-terminated.
  *
- * Returns:
- *   The number of bytes written, excluding the NUL.
+ * @return The number of bytes written, excluding the NUL.
  */
 size_t utf8_encode(uint32_t cp, char out[5]);
 
 /**
- * Finds the byte offset of a character in a UTF-8 string.
+ * @brief Finds the byte offset of a character in a UTF-8 string.
  *
- * Args:
- *   s: NUL-terminated UTF-8 string.
- *   char_index: Index of the character, counted in characters.
+ * @param s          NUL-terminated UTF-8 string.
+ * @param char_index Index of the character, counted in characters.
  *
- * Returns:
- *   The byte offset, or strlen(s) if char_index is past the end.
+ * @return The byte offset, or strlen(s) if char_index is past the end.
  */
 size_t utf8_offset(const char *s, size_t char_index);
 

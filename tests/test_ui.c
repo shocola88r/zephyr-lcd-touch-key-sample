@@ -3,7 +3,7 @@
  */
 
 /**
- * Headless UI test: feeds taps and flicks through a fake pointer on an
+ * @brief Headless UI test: feeds taps and flicks through a fake pointer on an
  * in-memory display and checks the text area.
  *   ./build/test_ui [screenshot output directory]
  */
@@ -16,11 +16,10 @@ static int failures;
 static const char *shot_dir;
 
 /**
- * Checks the text area contents and records a failure if they differ.
+ * @brief Checks the text area contents and records a failure if they differ.
  *
- * Args:
- *   expected: Expected UTF-8 text.
- *   line: Source line for the error message.
+ * @param expected Expected UTF-8 text.
+ * @param line     Source line for the error message.
  */
 static void expect_text(const char *expected, int line)
 {
@@ -33,10 +32,9 @@ static void expect_text(const char *expected, int line)
 #define EXPECT(s) expect_text((s), __LINE__)
 
 /**
- * Saves a screenshot when an output directory was given.
+ * @brief Saves a screenshot when an output directory was given.
  *
- * Args:
- *   name: File name without extension.
+ * @param name File name without extension.
  */
 static void save_bmp(const char *name)
 {

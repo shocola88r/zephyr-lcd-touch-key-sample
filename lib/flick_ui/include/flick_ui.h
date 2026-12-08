@@ -4,7 +4,7 @@
 
 /**
  * @file
- * Flick keyboard UI built on LVGL.
+ * @brief Flick keyboard UI built on LVGL.
  *
  * Depends only on LVGL and flick_core. The UI fills a parent object with a
  * text area and a keyboard. Layout (A/B) and input mode (kana, numeric,
@@ -44,72 +44,64 @@ typedef struct {
 } flick_ui_config_t;
 
 /**
- * Builds the UI inside a parent object.
+ * @brief Builds the UI inside a parent object.
  *
  * Only one instance is supported.
  *
- * Args:
- *   parent: Object to fill, usually the active screen.
- *   cfg: Fonts and initial settings. Copied; the fonts must stay valid.
+ * @param parent Object to fill, usually the active screen.
+ * @param cfg    Fonts and initial settings. Copied; the fonts must stay valid.
  */
 void flick_ui_create(lv_obj_t *parent, const flick_ui_config_t *cfg);
 
 /**
- * Sets the layout chosen by the user and rebuilds the keyboard.
+ * @brief Sets the layout chosen by the user and rebuilds the keyboard.
  *
  * In QWERTY mode the keyboard stays in layout A; the chosen layout is used
  * again after switching to another mode.
  *
- * Args:
- *   layout: Layout to use.
+ * @param layout Layout to use.
  */
 void flick_ui_set_layout(flick_layout_t layout);
 
 /**
- * Returns the layout chosen by the user.
+ * @brief Returns the layout chosen by the user.
  *
- * Returns:
- *   The chosen layout, which may differ from the one shown in QWERTY mode.
+ * @return The chosen layout, which may differ from the one shown in QWERTY mode.
  */
 flick_layout_t flick_ui_get_layout(void);
 
 /**
- * Returns the layout actually shown.
+ * @brief Returns the layout actually shown.
  *
- * Returns:
- *   FLICK_LAYOUT_A in QWERTY mode, otherwise the chosen layout.
+ * @return FLICK_LAYOUT_A in QWERTY mode, otherwise the chosen layout.
  */
 flick_layout_t flick_ui_get_effective_layout(void);
 
 /**
- * Switches the input mode and rebuilds the keyboard.
+ * @brief Switches the input mode and rebuilds the keyboard.
  *
- * Args:
- *   mode: Input mode to use. Shift is released.
+ * @param mode Input mode to use. Shift is released.
  */
 void flick_ui_set_mode(flick_mode_t mode);
 
 /**
- * Returns the current input mode.
+ * @brief Returns the current input mode.
  *
- * Returns:
- *   The current input mode.
+ * @return The current input mode.
  */
 flick_mode_t flick_ui_get_mode(void);
 
 /**
- * Sets the flick distance threshold.
+ * @brief Sets the flick distance threshold.
  *
- * Args:
- *   px: Minimum movement in pixels for a flick; shorter moves are taps.
+ * @param px Minimum movement in pixels for a flick; shorter moves are taps.
  */
 void flick_ui_set_threshold(int px);
 
 /**
- * Returns the text area that receives the input.
+ * @brief Returns the text area that receives the input.
  *
- * Returns:
- *   The LVGL text area object.
+ * @return The LVGL text area object.
  */
 lv_obj_t *flick_ui_get_textarea(void);
 

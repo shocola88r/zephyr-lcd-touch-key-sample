@@ -3,7 +3,7 @@
  */
 
 /**
- * Records the README demo: plays a scripted session headlessly and writes
+ * @brief Records the README demo: plays a scripted session headlessly and writes
  * numbered PPM frames at 20 fps (ffmpeg turns them into a GIF; see
  * `mise run demo`). A translucent circle marks the finger while pressed.
  *   ./build/demo_gif <output directory>
@@ -55,10 +55,9 @@ static void write_frame(void)
 }
 
 /**
- * Harness hook: writes a frame every FRAME_MS milliseconds.
+ * @brief Harness hook: writes a frame every FRAME_MS milliseconds.
  *
- * Args:
- *   now_ms: Current fake time in milliseconds.
+ * @param now_ms Current fake time in milliseconds.
  */
 static void frame_hook(uint32_t now_ms)
 {

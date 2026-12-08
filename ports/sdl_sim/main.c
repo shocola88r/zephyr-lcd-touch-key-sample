@@ -3,7 +3,7 @@
  */
 
 /**
- * Port layer for the SDL simulator
+ * @brief Port layer for the SDL simulator
  *   ./build/flick_sim [--layout A|B] [--mode kana|num|qwerty] [--threshold N] [--zoom N]
  */
 #include "flick_ui.h"
@@ -34,12 +34,11 @@ static void update_title(void)
 }
 
 /**
- * Changes the flick threshold from the PC keyboard.
+ * @brief Changes the flick threshold from the PC keyboard.
  *
  * '+' / '=' / ';' / Up increase it and '-' / Down decrease it, within 3-60 px.
  *
- * Args:
- *   e: LVGL key event.
+ * @param e LVGL key event.
  */
 static void key_cb(lv_event_t *e)
 {

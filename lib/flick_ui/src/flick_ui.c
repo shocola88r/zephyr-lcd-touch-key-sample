@@ -121,14 +121,13 @@ static struct {
 /* ---------- Text handling ---------- */
 
 /**
- * Converts one character for the current mode.
+ * @brief Converts one character for the current mode.
  *
  * Applies hiragana -> katakana in kana mode and lowercase -> uppercase in
  * QWERTY mode while shift is active.
  *
- * Args:
- *   in: UTF-8 string whose first character is converted.
- *   out: Receives the converted character, NUL-terminated.
+ * @param in       UTF-8 string whose first character is converted.
+ * @param[out] out Receives the converted character, NUL-terminated.
  */
 static void to_output(const char *in, char out[5])
 {
@@ -143,10 +142,9 @@ static void to_output(const char *in, char out[5])
 }
 
 /**
- * Inserts one character at the cursor, converted for the current mode.
+ * @brief Inserts one character at the cursor, converted for the current mode.
  *
- * Args:
- *   str: UTF-8 string whose first character is inserted.
+ * @param str UTF-8 string whose first character is inserted.
  */
 static void insert_char(const char *str)
 {
@@ -156,7 +154,7 @@ static void insert_char(const char *str)
 }
 
 /**
- * Applies the ゛゜小 key to the character before the cursor.
+ * @brief Applies the ゛゜小 key to the character before the cursor.
  *
  * Does nothing at the start of the text or when the character has no other
  * form.
@@ -203,10 +201,9 @@ static void guide_create(void)
 }
 
 /**
- * Highlights one cell of the flick guide.
+ * @brief Highlights one cell of the flick guide.
  *
- * Args:
- *   dir: Direction to highlight, or FLICK_DIR_COUNT for none.
+ * @param dir Direction to highlight, or FLICK_DIR_COUNT for none.
  */
 static void guide_highlight(flick_dir_t dir)
 {
@@ -218,14 +215,13 @@ static void guide_highlight(flick_dir_t dir)
 }
 
 /**
- * Shows the 3x3 flick guide for a pressed key.
+ * @brief Shows the 3x3 flick guide for a pressed key.
  *
  * The guide is centered on the key (above it in QWERTY mode) and kept on
  * screen. Unassigned directions are hidden.
  *
- * Args:
- *   key: The pressed key button.
- *   fk: Outputs of the key.
+ * @param key The pressed key button.
+ * @param fk  Outputs of the key.
  */
 static void guide_show(lv_obj_t *key, const flick_key_t *fk)
 {
@@ -290,13 +286,11 @@ static void request_rebuild(void)
 }
 
 /**
- * Returns whether a key repeats while held (backspace and cursor keys).
+ * @brief Returns whether a key repeats while held (backspace and cursor keys).
  *
- * Args:
- *   t: Key type.
+ * @param t Key type.
  *
- * Returns:
- *   True for keys that act on press and repeat on long press.
+ * @return True for keys that act on press and repeat on long press.
  */
 static bool is_repeat_key(key_type_t t)
 {
@@ -304,13 +298,12 @@ static bool is_repeat_key(key_type_t t)
 }
 
 /**
- * Runs the action of a function key.
+ * @brief Runs the action of a function key.
  *
  * Keys that change the keyboard (layout, mode, kana, shift) rebuild it
  * asynchronously, because the handler runs on the button being deleted.
  *
- * Args:
- *   k: Definition of the pressed key.
+ * @param k Definition of the pressed key.
  */
 static void do_action(const key_def_t *k)
 {
@@ -360,14 +353,13 @@ static void do_action(const key_def_t *k)
 }
 
 /**
- * Handles LVGL events for every key.
+ * @brief Handles LVGL events for every key.
  *
  * Character keys track the pointer from PRESSED to RELEASED and insert the
  * output for the detected direction. Repeat keys act on PRESSED and
  * LONG_PRESSED_REPEAT; other function keys act on CLICKED.
  *
- * Args:
- *   e: LVGL event; its user data is the key_def_t of the key.
+ * @param e LVGL event; its user data is the key_def_t of the key.
  */
 static void key_event_cb(lv_event_t *e)
 {
@@ -427,15 +419,13 @@ static void key_event_cb(lv_event_t *e)
 }
 
 /**
- * Returns the label shown on a key.
+ * @brief Returns the label shown on a key.
  *
- * Args:
- *   k: Key definition.
- *   buf: Scratch buffer for a converted character label.
+ * @param k   Key definition.
+ * @param buf Scratch buffer for a converted character label.
  *
- * Returns:
- *   The label text: the explicit label, the converted center output of a
- *   character key, or a state-dependent label for toggle keys.
+ * @return The label text: the explicit label, the converted center output of a
+ *         character key, or a state-dependent label for toggle keys.
  */
 static const char *key_label(const key_def_t *k, char buf[5])
 {
@@ -456,14 +446,12 @@ static const char *key_label(const key_def_t *k, char buf[5])
 }
 
 /**
- * Returns the background color of a key.
+ * @brief Returns the background color of a key.
  *
- * Args:
- *   k: Key definition.
+ * @param k Key definition.
  *
- * Returns:
- *   White for character keys, blue shades for an active shift key, and grey
- *   for other function keys.
+ * @return White for character keys, blue shades for an active shift key, and grey
+ *         for other function keys.
  */
 static lv_color_t key_color(const key_def_t *k)
 {
@@ -480,7 +468,7 @@ static lv_color_t key_color(const key_def_t *k)
 }
 
 /**
- * Creates the key buttons for the current mode inside the keyboard area.
+ * @brief Creates the key buttons for the current mode inside the keyboard area.
  *
  * Each row is split by the relative key widths. Labels that do not fit use
  * the small font.
@@ -551,7 +539,7 @@ flick_layout_t flick_ui_get_effective_layout(void)
 }
 
 /**
- * Positions the text area and keyboard for the effective layout, then
+ * @brief Positions the text area and keyboard for the effective layout, then
  * rebuilds the keyboard.
  */
 static void apply_layout(void)

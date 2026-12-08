@@ -3,7 +3,7 @@
  */
 
 /**
- * LVGL configuration for the SDL simulator.
+ * @brief LVGL configuration for the SDL simulator.
  * Anything not set here uses the defaults in lv_conf_internal.h.
  */
 #ifndef LV_CONF_H
